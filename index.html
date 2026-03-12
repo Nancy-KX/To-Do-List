@@ -1,0 +1,3401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工作待办清单</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #eef1eb;
+  --sidebar:  #ffffff;
+  --surface:  #ffffff;
+  --surface2: #f4f6f1;
+  --border:   #e0e5db;
+  --text:     #252e26;
+  --sub:      #6b7a6c;
+  --muted:    #a0afa1;
+  --accent:   #4c7c5e;
+  --accent2:  #3d6b4f;
+
+  --c1: #4c7c5e; --c1l: #e8f2ec; --c1m: rgba(76,124,94,0.15);
+  --c2: #4a7aae; --c2l: #e8f0f8; --c2m: rgba(74,122,174,0.15);
+  --c3: #b06a40; --c3l: #f8efe8; --c3m: rgba(176,106,64,0.15);
+  --c4: #7a5aae; --c4l: #f0ece8; --c4m: rgba(122,90,174,0.15);
+  --c5: #4a9aae; --c5l: #e8f4f8; --c5m: rgba(74,154,174,0.15);
+  --c6: #7a9e4a; --c6l: #f0f5e8; --c6m: rgba(122,158,74,0.15);
+  --c7: #ae4a6a; --c7l: #f8e8ee; --c7m: rgba(174,74,106,0.15);
+
+  --red:    #c05040; --red-l:  #fdf0ee;
+  --blue:   #4a7aae; --blue-l: #eef3f8;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; }
+
+body {
+  font-family: 'Noto Sans SC', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* ══════════════════════════════
+   TOP NAV
+══════════════════════════════ */
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 28px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 1px 8px rgba(37,46,38,0.06);
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.logo {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.logo-dot {
+  width: 8px; height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+.topbar-date {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
+}
+
+.topbar-stats {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tstat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  font-size: 0.72rem;
+  color: var(--sub);
+}
+
+.tstat strong {
+  font-family: 'DM Mono', monospace;
+  font-weight: 500;
+  color: var(--accent);
+  font-size: 0.82rem;
+}
+
+/* ══════════════════════════════
+   MAIN WRAPPER
+══════════════════════════════ */
+.workspace {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  height: calc(100vh - 56px);
+}
+
+/* ══════════════════════════════
+   SIDEBAR (CALENDAR)
+══════════════════════════════ */
+.sidebar {
+  width: 272px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* Calendar */
+.cal-wrap { padding: 20px 16px 0; }
+
+.cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.cal-month {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: 0.03em;
+}
+
+.cal-nav-group { display: flex; gap: 4px; }
+
+.cal-nav {
+  width: 24px; height: 24px;
+  border: 1px solid var(--border);
+  background: none;
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.75rem;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.cal-nav:hover { background: var(--surface2); color: var(--accent); border-color: var(--accent); }
+
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: 4px;
+}
+
+.cal-wd {
+  text-align: center;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.58rem;
+  color: var(--muted);
+  padding: 2px 0 5px;
+}
+
+.cal-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+}
+
+.cal-day {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.72rem;
+  color: var(--text);
+  transition: background 0.12s, color 0.12s;
+  border: 1.5px solid transparent;
+  gap: 2px;
+  user-select: none;
+  position: relative;
+}
+
+.cal-day:hover { background: var(--surface2); }
+.cal-day.other-month { color: var(--muted); opacity: 0.4; }
+
+.cal-day.today {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+.cal-day.today:hover { background: var(--accent2); }
+
+.cal-day.selected:not(.today) {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+  background: var(--c1l);
+}
+
+.dot {
+  width: 3px; height: 3px;
+  border-radius: 50%;
+  background: var(--red);
+  position: absolute;
+  bottom: 3px;
+}
+.cal-day.today .dot { background: rgba(255,255,255,0.7); }
+
+/* Agenda section */
+.agenda {
+  padding: 16px 16px 0;
+  flex: 1;
+}
+
+.agenda-title {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.agenda-title span {
+  height: 1px;
+  flex: 1;
+  background: var(--border);
+}
+
+.agenda-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  transition: background 0.12s, border-color 0.12s;
+  margin-bottom: 2px;
+  animation: slideDown 0.2s ease;
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.agenda-item:hover { background: var(--surface2); border-color: var(--border); }
+
+.agenda-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+
+.agenda-text {
+  flex: 1;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.agenda-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.52rem;
+  padding: 2px 6px;
+  border-radius: 20px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.tag-imp { background: var(--red-l); color: var(--red); border: 1px solid rgba(192,80,64,0.2); }
+.tag-gen { background: var(--blue-l); color: var(--blue); border: 1px solid rgba(74,122,174,0.2); }
+
+.agenda-del {
+  background: none; border: none; cursor: pointer;
+  color: var(--muted); font-size: 0.58rem;
+  padding: 2px 4px; border-radius: 4px;
+  opacity: 0; transition: opacity 0.12s, color 0.12s;
+  flex-shrink: 0; margin-top: 1px;
+}
+.agenda-item:hover .agenda-del { opacity: 1; }
+.agenda-del:hover { color: var(--red); }
+
+.agenda-empty {
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--muted);
+  padding: 16px 0 8px;
+}
+
+.agenda-section-label {
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 6px 8px 3px;
+  opacity: 0.8;
+}
+
+/* Add event */
+.add-event-wrap {
+  padding: 12px 16px 20px;
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+}
+
+.add-event-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.add-event-row input,
+.add-event-row select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 0.75rem;
+  border-radius: 7px;
+  padding: 7px 10px;
+  outline: none;
+  transition: border-color 0.2s;
+  width: 100%;
+}
+
+.add-event-row input:focus,
+.add-event-row select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(76,124,94,0.1);
+}
+
+.add-event-row select { width: auto; flex-shrink: 0; cursor: pointer; }
+
+.btn-add-event {
+  width: 100%;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 7px;
+  padding: 7px;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s;
+  letter-spacing: 0.04em;
+}
+.btn-add-event:hover { background: var(--accent2); }
+
+/* ══════════════════════════════
+   KANBAN BOARD
+══════════════════════════════ */
+.board-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Add task bar */
+.add-bar {
+  padding: 12px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.add-bar input,
+.add-bar select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 0.82rem;
+  border-radius: 8px;
+  padding: 8px 12px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.add-bar input { flex: 1; min-width: 0; }
+.add-bar input::placeholder { color: var(--muted); }
+
+.add-bar input:focus,
+.add-bar select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(76,124,94,0.1);
+}
+
+.add-bar select { cursor: pointer; flex-shrink: 0; }
+.add-bar select option { background: #fff; }
+
+.btn-add-task {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 20px;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s, transform 0.1s;
+  box-shadow: 0 2px 8px rgba(76,124,94,0.22);
+  flex-shrink: 0;
+}
+.btn-add-task:hover { background: var(--accent2); transform: translateY(-1px); }
+.btn-add-task:active { transform: none; }
+
+/* Kanban columns */
+.kanban {
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 20px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.kanban::-webkit-scrollbar { height: 6px; }
+.kanban::-webkit-scrollbar-track { background: transparent; }
+.kanban::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* Column */
+.col {
+  width: 240px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface2);
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.col-header {
+  padding: 14px 14px 11px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+
+.col-color-bar {
+  width: 4px;
+  height: 20px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.col-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  flex: 1;
+  letter-spacing: 0.02em;
+}
+
+.col-badge {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  min-width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  padding: 0 7px;
+  font-weight: 500;
+}
+
+/* Progress bar */
+.col-prog {
+  height: 2px;
+  background: var(--border);
+  margin: 0 14px 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.col-prog-bar {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+/* Task scroll area */
+.col-tasks {
+  padding: 0 8px 10px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.col-tasks::-webkit-scrollbar { width: 3px; }
+.col-tasks::-webkit-scrollbar-track { background: transparent; }
+.col-tasks::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* Task card */
+.task-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px 11px;
+  margin-bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: box-shadow 0.15s, border-color 0.15s;
+  animation: cardIn 0.22s ease;
+  cursor: default;
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.task-card:hover {
+  box-shadow: 0 3px 12px rgba(37,46,38,0.08);
+  border-color: #d0d8cb;
+}
+
+.task-card.done {
+  opacity: 0.55;
+}
+
+.task-card.done .task-card-text {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.task-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.task-cb {
+  width: 16px; height: 16px;
+  border-radius: 4px;
+  border: 1.5px solid var(--border);
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.55rem;
+  color: transparent;
+  transition: all 0.15s;
+  margin-top: 2px;
+  user-select: none;
+}
+
+.task-card.done .task-cb {
+  background: var(--muted);
+  border-color: var(--muted);
+  color: #fff;
+}
+
+.task-card-text {
+  flex: 1;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.task-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.task-level-badge {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.55rem;
+  padding: 2px 7px;
+  border-radius: 20px;
+  font-weight: 500;
+}
+
+.lv-imp { background: var(--red-l);  color: var(--red);  border: 1px solid rgba(192,80,64,0.18); }
+.lv-gen { background: var(--blue-l); color: var(--blue); border: 1px solid rgba(74,122,174,0.18); }
+
+.task-del {
+  font-size: 0.58rem;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 4px;
+  opacity: 0;
+  transition: opacity 0.12s, color 0.12s, background 0.12s;
+}
+
+.task-card:hover .task-del { opacity: 1; }
+.task-del:hover { color: var(--red); background: var(--red-l); }
+
+/* Divider for done tasks */
+.done-divider {
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 6px 4px 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.done-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.col-empty {
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--muted);
+  padding: 20px 10px;
+  line-height: 1.6;
+}
+
+/* Inline add per column */
+
+.task-card-date {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.task-card-date.overdue { color: var(--red); }
+.task-card-date.soon    { color: #b06a40; }
+.task-card-date svg { flex-shrink: 0; }
+
+  .col-add-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 0.76rem;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+  margin: 2px 8px 8px;
+  border: 1px dashed transparent;
+  flex-shrink: 0;
+  user-select: none;
+  background: none;
+  width: calc(100% - 16px);
+  text-align: left;
+  font-family: 'Noto Sans SC', sans-serif;
+}
+
+.col-add-btn:hover {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--accent);
+}
+
+
+/* Editable col title */
+.col-title-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.col-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  border-radius: 5px;
+  padding: 2px 5px;
+  margin: -2px -5px;
+  transition: background 0.15s;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 140px;
+}
+
+.col-title:hover { background: rgba(0,0,0,0.05); }
+
+.col-title-input {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border: 1.5px solid var(--accent);
+  border-radius: 5px;
+  padding: 2px 6px;
+  background: var(--surface);
+  color: inherit;
+  outline: none;
+  width: 130px;
+  font-family: 'Noto Sans SC', sans-serif;
+  box-shadow: 0 0 0 3px rgba(76,124,94,0.1);
+}
+
+.col-edit-hint {
+  font-size: 0.55rem;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.15s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.col-header:hover .col-edit-hint { opacity: 1; }
+
+@media (max-width: 780px) {
+  .sidebar { display: none; }
+  .kanban { padding: 14px; gap: 10px; }
+  .col { width: 200px; }
+}
+
+/* ══════════════════════════════
+   QUOTE BANNER
+══════════════════════════════ */
+.quote-banner {
+  background: linear-gradient(135deg, #f0f4ee 0%, #e8f0ec 50%, #edf3f0 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 28px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  position: relative;
+  overflow: hidden;
+}
+
+.quote-banner::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--c1), var(--c2));
+}
+
+.quote-icon {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+.quote-text {
+  flex: 1;
+  font-size: 0.8rem;
+  color: var(--sub);
+  font-style: italic;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  transition: opacity 0.5s ease;
+}
+
+.quote-text.loading {
+  opacity: 0.4;
+}
+
+.quote-source {
+  font-size: 0.68rem;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.quote-refresh {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
+  width: 24px; height: 24px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.72rem;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.quote-refresh:hover { background: var(--surface); color: var(--accent); border-color: var(--accent); }
+.quote-refresh.spinning { animation: spin 0.8s linear; }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+
+/* ══════════════════════════════
+   TASK EDIT MODAL
+══════════════════════════════ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(37,46,38,0.35);
+  backdrop-filter: blur(3px);
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeOverlay 0.18s ease;
+}
+
+@keyframes fadeOverlay {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.modal {
+  background: var(--surface);
+  border-radius: 16px;
+  width: 480px;
+  max-width: 92vw;
+  box-shadow: 0 20px 60px rgba(37,46,38,0.18), 0 4px 16px rgba(37,46,38,0.1);
+  overflow: hidden;
+  animation: slideModal 0.2s ease;
+}
+
+@keyframes slideModal {
+  from { opacity: 0; transform: translateY(-16px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal-header {
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.modal-cat-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.modal-cat-name {
+  font-size: 0.72rem;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  flex: 1;
+}
+
+.modal-close {
+  width: 28px; height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: none;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--muted);
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.modal-close:hover { background: var(--red-l); color: var(--red); border-color: var(--red); }
+
+.modal-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+
+.modal-field { display: flex; flex-direction: column; gap: 5px; }
+
+.modal-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.modal-input,
+.modal-textarea,
+.modal-select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 0.85rem;
+  border-radius: 8px;
+  padding: 9px 12px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  width: 100%;
+}
+
+.modal-input:focus,
+.modal-textarea:focus,
+.modal-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(76,124,94,0.1);
+}
+
+.modal-textarea {
+  resize: vertical;
+  min-height: 80px;
+  line-height: 1.6;
+}
+
+.modal-row { display: flex; gap: 10px; }
+.modal-row .modal-field { flex: 1; }
+
+.modal-footer {
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.modal-btn {
+  padding: 8px 20px;
+  border-radius: 8px;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: 1px solid var(--border);
+}
+
+.modal-btn-cancel {
+  background: var(--surface2);
+  color: var(--sub);
+}
+.modal-btn-cancel:hover { background: var(--border); }
+
+.modal-btn-save {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  box-shadow: 0 2px 8px rgba(76,124,94,0.2);
+}
+.modal-btn-save:hover { background: var(--accent2); }
+
+/* Note snippet on card */
+.task-card-note {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.task-card { cursor: pointer; }
+
+
+
+/* ══════════════════════════════
+   MONTH VIEW
+══════════════════════════════ */
+.mv-toggle-btn {
+  font-size: 0.85rem;
+  margin-right: 2px;
+}
+
+#mv-overlay {
+  display: none;
+  flex-direction: column;
+}
+
+.mv-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.mv-header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.mv-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0.02em;
+}
+
+.mv-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mv-nav {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 5px 12px;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 0.8rem;
+  color: var(--sub);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.mv-nav:hover { background: var(--border); color: var(--text); }
+
+.mv-close {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 0.8rem;
+  color: var(--sub);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.mv-close:hover { background: var(--red-l); color: var(--red); border-color: var(--red); }
+
+.mv-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.mv-weekdays > div {
+  padding: 8px 0;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.05em;
+}
+
+.mv-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 0;
+  overflow: hidden;
+  background: var(--border);
+}
+
+.mv-cell {
+  background: var(--surface);
+  padding: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  min-height: 0;
+  cursor: pointer;
+  transition: background 0.1s;
+  position: relative;
+}
+.mv-cell:hover { background: var(--surface2); }
+.mv-cell.other-month { background: #f8f9f7; }
+.mv-cell.other-month .mv-day-num { color: var(--muted); }
+.mv-cell.is-today { background: #f0f8f3; }
+.mv-cell.is-today .mv-day-num {
+  background: var(--accent);
+  color: #fff;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mv-cell.is-selected { background: var(--surface2); box-shadow: inset 0 0 0 2px var(--accent); }
+
+.mv-day-num {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--sub);
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-bottom: 2px;
+}
+
+.mv-item {
+  font-size: 0.68rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+.mv-more {
+  font-size: 0.62rem;
+  color: var(--muted);
+  padding: 1px 4px;
+  flex-shrink: 0;
+}
+
+
+/* ══════════════════════════════
+   SEARCH
+══════════════════════════════ */
+.search-bar-wrap {
+  padding: 0 16px 4px;
+  flex-shrink: 0;
+}
+
+.search-toggle-row {
+  display: flex;
+  align-items: center;
+}
+
+.search-toggle-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 0.75rem;
+  color: var(--sub);
+  cursor: pointer;
+  width: 100%;
+  transition: all 0.15s;
+  letter-spacing: 0.02em;
+}
+.search-toggle-btn:hover { background: var(--border); color: var(--text); }
+.search-toggle-btn.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.search-toggle-btn.active svg { stroke: #fff; }
+
+.search-box {
+  margin-top: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(37,46,38,0.07);
+}
+
+.search-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+#search-input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 0.82rem;
+  color: var(--text);
+  min-width: 0;
+}
+#search-input::placeholder { color: var(--muted); }
+
+.search-clear {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.7rem;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: color 0.15s;
+  flex-shrink: 0;
+}
+.search-clear:hover { color: var(--red); }
+
+.search-results {
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 6px 0;
+}
+
+.search-empty {
+  padding: 16px 14px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.search-result-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: background 0.12s;
+  border-radius: 0;
+}
+.search-result-item:hover { background: var(--surface2); }
+
+.search-result-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+.search-result-body { flex: 1; min-width: 0; }
+
+.search-result-text {
+  font-size: 0.78rem;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.4;
+}
+
+.search-result-text mark {
+  background: #fff3b0;
+  color: var(--text);
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.search-result-meta {
+  font-size: 0.66rem;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.search-result-done .search-result-text {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+
+
+/* ══════════════════════════════
+   ADD CATEGORY
+══════════════════════════════ */
+.col-add-cat {
+  flex-shrink: 0;
+  width: 56px;
+  display: flex;
+  align-items: flex-start;
+  padding-top: 4px;
+}
+
+.btn-add-cat {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 2px dashed var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.3rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.btn-add-cat:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--c1l);
+  transform: scale(1.08);
+}
+
+/* Add cat modal */
+.addcat-modal {
+  background: var(--surface);
+  border-radius: 16px;
+  width: 420px;
+  max-width: 92vw;
+  box-shadow: 0 20px 60px rgba(37,46,38,0.18);
+  overflow: hidden;
+  animation: slideModal 0.2s ease;
+}
+
+.addcat-header {
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.addcat-header-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.addcat-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.addcat-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+
+.addcat-input {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 0.88rem;
+  border-radius: 8px;
+  padding: 9px 12px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.addcat-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(76,124,94,0.1);
+}
+
+.addcat-icon-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.addcat-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.addcat-icon-btn:hover { border-color: var(--accent); background: var(--c1l); }
+.addcat-icon-btn.selected { border-color: var(--accent); background: var(--c1l); box-shadow: 0 0 0 2px var(--accent); }
+
+.addcat-color-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.addcat-color-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.addcat-color-btn:hover { transform: scale(1.15); }
+.addcat-color-btn.selected { border-color: var(--text); transform: scale(1.15); }
+
+.addcat-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.addcat-footer {
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.addcat-del-btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--red-l);
+  color: var(--red);
+  transition: all 0.15s;
+}
+.addcat-del-btn:hover { background: var(--red); color: #fff; }
+
+
+/* ══════════════════════════════
+   COLUMN DRAG & DROP
+══════════════════════════════ */
+.col {
+  transition: opacity 0.2s, transform 0.2s;
+}
+.col.dragging {
+  opacity: 0.4;
+  transform: scale(0.97);
+  cursor: grabbing !important;
+}
+.col.drag-over {
+  box-shadow: -3px 0 0 0 var(--accent);
+}
+.col-drag-handle {
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  color: var(--muted);
+  font-size: 0.75rem;
+  opacity: 0;
+  transition: opacity 0.15s;
+  flex-shrink: 0;
+  border-radius: 4px;
+  margin-left: 2px;
+}
+.col-drag-handle:hover { background: var(--surface2); color: var(--sub); }
+.col-header:hover .col-drag-handle { opacity: 1; }
+.col.dragging .col-drag-handle { cursor: grabbing; }
+
+.kanban.drag-active .col:not(.dragging) {
+  transition: transform 0.18s ease;
+}
+
+
+/* ══════════════════════════════
+   INLINE ADD TASK
+══════════════════════════════ */
+.col-inline-add {
+  margin: 6px 8px 2px;
+  background: var(--surface2);
+  border: 1.5px solid var(--accent);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  animation: fadeIn 0.15s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.col-inline-input {
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 0.83rem;
+  color: var(--text);
+  width: 100%;
+  line-height: 1.5;
+}
+.col-inline-input::placeholder { color: var(--muted); }
+
+.col-inline-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.col-inline-select {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--sub);
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 0.72rem;
+  padding: 3px 6px;
+  outline: none;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.col-inline-date {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--sub);
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 0.72rem;
+  padding: 3px 6px;
+  outline: none;
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+}
+
+.col-inline-actions {
+  display: flex;
+  gap: 5px;
+  justify-content: flex-end;
+}
+
+.col-inline-confirm {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.col-inline-confirm:hover { background: var(--accent2); }
+
+.col-inline-cancel {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 0.75rem;
+  color: var(--sub);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.col-inline-cancel:hover { background: var(--border); }
+
+
+/* ══════════════════════════════
+   BACKUP BUTTONS
+══════════════════════════════ */
+.backup-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 5px 11px;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 0.72rem;
+  color: var(--sub);
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.backup-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+.backup-btn-import:hover { background: var(--c2); color: #fff; border-color: var(--c2); }
+
+</style>
+</head>
+<body>
+
+<!-- QUOTE BANNER -->
+<div class="quote-banner" id="quote-banner">
+  <div class="quote-icon">💡</div>
+  <div class="quote-text loading" id="quote-text">今日管理语录</div>
+  <div class="quote-source" id="quote-source"></div>
+  <button class="quote-refresh" id="quote-refresh-btn" onclick="fetchQuote(true)" title="换一条">↻</button>
+</div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">
+      <div class="logo-dot"></div>
+      工作待办
+    </div>
+    <div class="topbar-date" id="date-display"></div>
+  </div>
+  <div class="topbar-stats">
+    <div class="tstat">全部 <strong id="total-count">0</strong></div>
+    <div class="tstat">已完成 <strong id="done-count">0</strong></div>
+    <div class="tstat">重要待办 <strong id="imp-count">0</strong></div>
+  </div>
+
+  <div class="topbar-divider" style="width:1px;height:20px;background:var(--border);flex-shrink:0;margin:0 4px;"></div>
+  <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
+    <button class="backup-btn" onclick="exportData()" title="导出备份">⬇ 导出备份</button>
+    <button class="backup-btn backup-btn-import" onclick="document.getElementById('import-file').click()" title="导入备份">⬆ 导入恢复</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)" />
+  </div>
+</div>
+
+<div class="workspace">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="cal-wrap">
+      <div class="cal-header">
+        <div class="cal-month" id="cal-title"></div>
+        <div class="cal-nav-group">
+          <button class="cal-nav mv-toggle-btn" onclick="openMonthView()" title="月视图">⊞</button>
+          <button class="cal-nav" onclick="changeMonth(-1)">‹</button>
+          <button class="cal-nav" onclick="changeMonth(1)">›</button>
+        </div>
+      </div>
+      <div class="cal-weekdays">
+        <div class="cal-wd">日</div><div class="cal-wd">一</div><div class="cal-wd">二</div>
+        <div class="cal-wd">三</div><div class="cal-wd">四</div><div class="cal-wd">五</div>
+        <div class="cal-wd">六</div>
+      </div>
+      <div class="cal-days" id="cal-days"></div>
+    </div>
+
+    <!-- SEARCH -->
+    <div class="search-bar-wrap" id="search-wrap">
+      <div class="search-toggle-row">
+        <button class="search-toggle-btn" id="search-toggle" onclick="toggleSearch()">
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="4.5"/><line x1="9.5" y1="9.5" x2="13" y2="13"/></svg>
+          快速搜索
+        </button>
+      </div>
+      <div class="search-box" id="search-box" style="display:none">
+        <div class="search-input-row">
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" style="flex-shrink:0;color:var(--muted)"><circle cx="6" cy="6" r="4.5"/><line x1="9.5" y1="9.5" x2="13" y2="13"/></svg>
+          <input type="text" id="search-input" placeholder="搜索任务…" oninput="renderSearch()" />
+          <button class="search-clear" id="search-clear" onclick="clearSearch()" style="display:none">✕</button>
+        </div>
+        <div class="search-results" id="search-results"></div>
+      </div>
+    </div>
+
+    <div class="agenda">
+      <div class="agenda-title" id="agenda-title">今日事项 <span></span></div>
+      <div id="agenda-list"></div>
+    </div>
+
+    <div class="add-event-wrap">
+      <div class="add-event-row">
+        <input type="text" id="event-input" placeholder="添加日程…" />
+        <select id="event-level">
+          <option value="imp">重要</option>
+          <option value="gen">一般</option>
+        </select>
+      </div>
+      <button class="btn-add-event" onclick="addEvent()">＋ 添加日程</button>
+    </div>
+  </div>
+
+  <!-- BOARD -->
+  <div class="board-wrap">
+    <div class="add-bar">
+      <input type="text" id="task-input" placeholder="输入新任务…按 Enter 快速添加" />
+      <select id="cat-select">
+        <option value="1">管理/会议</option>
+        <option value="2">品牌邮箱</option>
+        <option value="3">媒体沟通</option>
+        <option value="4">调研</option>
+        <option value="5">阅读计划</option>
+        <option value="6">锻炼计划</option>
+        <option value="7">协会</option>
+      </select>
+      <select id="level-select">
+        <option value="imp">重要</option>
+        <option value="gen">一般</option>
+      </select>
+      <input type="date" id="date-select" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'Noto Sans SC',sans-serif;font-size:0.82rem;border-radius:8px;padding:8px 10px;outline:none;flex-shrink:0;cursor:pointer;transition:border-color 0.2s;" />
+      <button class="btn-add-task" onclick="addTask()">＋ 添加</button>
+    </div>
+    <div class="kanban" id="kanban"></div>
+  </div>
+
+</div>
+
+<script>
+// ── DATA ──
+const CATS = [
+  { id:1, name:'管理/会议', color:'var(--c1)', light:'var(--c1l)', mid:'var(--c1m)', icon:'📋' },
+  { id:2, name:'品牌邮箱',  color:'var(--c2)', light:'var(--c2l)', mid:'var(--c2m)', icon:'✉️' },
+  { id:3, name:'媒体沟通',  color:'var(--c3)', light:'var(--c3l)', mid:'var(--c3m)', icon:'💬' },
+  { id:4, name:'调研',      color:'var(--c4)', light:'var(--c4l)', mid:'var(--c4m)', icon:'🔍' },
+  { id:5, name:'阅读计划',   color:'var(--c5)', light:'var(--c5l)', mid:'var(--c5m)', icon:'📚' },
+  { id:6, name:'锻炼计划',   color:'var(--c6)', light:'var(--c6l)', mid:'var(--c6m)', icon:'🏃' },
+  { id:7, name:'协会',         color:'var(--c7)', light:'var(--c7l)', mid:'var(--c7m)', icon:'🤝' },
+];
+
+const DEFAULTS = {
+  1: [
+    { text:'审阅本周会议纪要并归档', level:'imp' },
+    { text:'更新部门季度目标文档',   level:'imp' },
+    { text:'安排下周团队例会时间',   level:'gen' },
+  ],
+  2: [
+    { text:'回复客户询价邮件',   level:'imp' },
+    { text:'整理并归类未读邮件', level:'gen' },
+    { text:'发送项目进度周报',   level:'gen' },
+  ],
+  3: [
+    { text:'跟进媒体采访安排',     level:'imp' },
+    { text:'撰写新闻稿初稿',       level:'imp' },
+    { text:'更新官方社交媒体内容', level:'gen' },
+  ],
+  4: [
+    { text:'完成竞品分析报告',   level:'imp' },
+    { text:'整理用户访谈数据',   level:'gen' },
+    { text:'阅读行业最新白皮书', level:'gen' },
+  ],
+  5: [
+    { text:'阅读《高效能人士的七个习惯》', level:'imp' },
+    { text:'整理本月读书笔记',             level:'gen' },
+  ],
+  6: [
+    { text:'每天早晨跑步30分钟', level:'imp' },
+    { text:'每周三次力量训练',   level:'gen' },
+  ],
+  7: [],
+};
+
+// ── PERSISTENCE ──
+function saveTasks()  { localStorage.setItem('wt_tasks',  JSON.stringify(tasks));  }
+function saveCats()   { localStorage.setItem('wt_cats', JSON.stringify(CATS.map(c=>({id:c.id,name:c.name,icon:c.icon,color:c.color,light:c.light,mid:c.mid})))); }
+function loadCatNames() {
+  try {
+    const raw = localStorage.getItem('wt_cats');
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    saved.forEach(s => {
+      if (!s.id || !s.name) return;
+      const cat = CATS.find(c => c.id === s.id);
+      if (cat) {
+        // Update existing base cat
+        cat.name  = s.name;
+        cat.icon  = s.icon  || cat.icon;
+        cat.color = s.color || cat.color;
+        cat.light = s.light || cat.light;
+        cat.mid   = s.mid   || cat.mid;
+      } else {
+        // Restore custom cat created by user
+        CATS.push({
+          id:    s.id,
+          name:  s.name,
+          icon:  s.icon  || '📁',
+          color: s.color || '#4c7c5e',
+          light: s.light || '#e8f2ec',
+          mid:   s.mid   || 'rgba(76,124,94,0.15)',
+        });
+      }
+    });
+  } catch(e) { console.error('loadCatNames error:', e); }
+}
+function saveEvents() { localStorage.setItem('wt_events', JSON.stringify(events)); }
+
+function loadTasks() {
+  let t = {};
+  try {
+    const raw = localStorage.getItem('wt_tasks');
+    if (raw) t = JSON.parse(raw);
+  } catch(e) {}
+  // Migrate: ensure all current categories exist
+  CATS.forEach(c => {
+    if (!t[c.id]) {
+      const defs = DEFAULTS[c.id] || [];
+      t[c.id] = defs.map((d,i) => ({
+        id: Date.now() + c.id*100 + i, text: d.text, level: d.level, done: false, date: '',
+      }));
+    }
+  });
+  return t;
+}
+
+function loadEvents() {
+  try {
+    const raw = localStorage.getItem('wt_events');
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return {};
+}
+
+loadCatNames();
+let tasks  = loadTasks();
+let events = loadEvents();
+
+// ── CALENDAR ──
+const today = new Date();
+let calYear = today.getFullYear(), calMonth = today.getMonth();
+let selDate = dateKey(today);
+
+function dateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function changeMonth(dir) {
+  calMonth += dir;
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  if (calMonth < 0)  { calMonth = 11; calYear--; }
+  renderCal();
+}
+
+function pickDate(k) { selDate = k; renderCal(); }
+
+function renderCal() {
+  const months = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+  document.getElementById('cal-title').textContent = `${calYear} · ${months[calMonth]}`;
+
+  const first = new Date(calYear, calMonth, 1).getDay();
+  const dim   = new Date(calYear, calMonth+1, 0).getDate();
+  const dimp  = new Date(calYear, calMonth, 0).getDate();
+  const tk    = dateKey(today);
+
+  let html = '', cells = 0;
+
+  for (let i = first-1; i >= 0; i--) {
+    const k = dateKey(new Date(calYear, calMonth-1, dimp-i));
+    const he = events[k]?.length > 0;
+    html += `<div class="cal-day other-month${k===selDate?' selected':''}" onclick="pickDate('${k}')">${dimp-i}${he?'<div class="dot"></div>':''}</div>`;
+    cells++;
+  }
+  for (let d = 1; d <= dim; d++) {
+    const k = dateKey(new Date(calYear, calMonth, d));
+    const it = k===tk, is = k===selDate, he = events[k]?.length > 0;
+    let cls = 'cal-day' + (it?' today':'') + (is&&!it?' selected':'');
+    html += `<div class="${cls}" onclick="pickDate('${k}')">${d}${he?'<div class="dot"></div>':''}</div>`;
+    cells++;
+  }
+  const rem = cells%7===0 ? 0 : 7-(cells%7);
+  for (let d = 1; d <= rem; d++) {
+    const k = dateKey(new Date(calYear, calMonth+1, d));
+    const he = events[k]?.length > 0;
+    html += `<div class="cal-day other-month${k===selDate?' selected':''}" onclick="pickDate('${k}')">${d}${he?'<div class="dot"></div>':''}</div>`;
+  }
+
+  document.getElementById('cal-days').innerHTML = html;
+  renderAgenda();
+}
+
+function renderAgenda() {
+  const evList = events[selDate] || [];
+  const parts = selDate.split('-');
+  const isToday = selDate === dateKey(today);
+  const catColors = {1:'var(--c1)',2:'var(--c2)',3:'var(--c3)',4:'var(--c4)',5:'var(--c5)',6:'var(--c6)',7:'var(--c7)'};
+
+  document.getElementById('agenda-title').innerHTML =
+    (isToday ? '今日事项' : `${parseInt(parts[1])}月${parseInt(parts[2])}日`) + ' <span></span>';
+
+  let html = '';
+
+  // Pending todos:
+  // - today: show all incomplete tasks
+  // - other date: show tasks whose date matches that day
+  {
+    const pending = [];
+    CATS.forEach(cat => {
+      (tasks[cat.id]||[]).filter(t => {
+        if (!t.done) {
+          if (isToday) return true;          // today → all incomplete
+          return t.date === selDate;          // other day → match date
+        }
+        return false;
+      }).forEach(t =>
+        pending.push({...t, catName:cat.name, catColor:catColors[cat.id]})
+      );
+    });
+    if (pending.length) {
+      html += `<div class="agenda-section-label">${isToday ? '待办任务' : '当日待办'}</div>`;
+      html += pending.map(t => `
+        <div class="agenda-item">
+          <div class="agenda-dot" style="background:${t.catColor}"></div>
+          <div class="agenda-text">${esc(t.text)}</div>
+          <div class="agenda-tag tag-${t.level}">${t.catName}</div>
+        </div>`).join('');
+    } else {
+      html += `<div class="agenda-empty" style="font-size:0.72rem;color:var(--muted);padding:10px 0 4px;text-align:center">${isToday ? '所有任务已完成 🎉' : '暂无当日待办'}</div>`;
+    }
+  }
+
+  // Cal events
+  if (evList.length) {
+    if (isToday && html) html += `<div class="agenda-section-label">日程安排</div>`;
+    html += evList.map(ev => `
+      <div class="agenda-item">
+        <div class="agenda-dot" style="background:${ev.level==='imp'?'var(--red)':'var(--blue)'}"></div>
+        <div class="agenda-text">${esc(ev.text)}</div>
+        <div class="agenda-tag tag-${ev.level}">${ev.level==='imp'?'重要':'一般'}</div>
+        <button class="agenda-del" onclick="delEvent('${selDate}',${ev.id})">✕</button>
+      </div>`).join('');
+  }
+
+  document.getElementById('agenda-list').innerHTML = html || '<div class="agenda-empty">暂无事项</div>';
+}
+
+function addEvent() {
+  const inp = document.getElementById('event-input');
+  const lv  = document.getElementById('event-level').value;
+  const txt = inp.value.trim();
+  if (!txt) { inp.focus(); return; }
+  if (!events[selDate]) events[selDate] = [];
+  events[selDate].unshift({ id: Date.now(), text: txt, level: lv });
+  inp.value = '';
+  inp.focus();
+  saveEvents();
+  renderCal();
+}
+
+function delEvent(dk, id) {
+  events[dk] = (events[dk]||[]).filter(e => e.id !== id);
+  saveEvents();
+  renderCal();
+}
+
+document.getElementById('event-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addEvent();
+});
+
+
+// ── EDITABLE CAT NAMES ──
+function startEditCat(catId, el) {
+  const cat = CATS.find(c => c.id === catId);
+  if (!cat) return;
+  const input = document.createElement('input');
+  input.className = 'col-title-input';
+  input.style.color = cat.color;
+  input.value = cat.name;
+  el.replaceWith(input);
+  input.focus();
+  input.select();
+
+  function commit() {
+    const newName = input.value.trim() || cat.name;
+    cat.name = newName;
+    saveCats();
+    syncCatSelect();
+    renderBoard();
+    renderAgenda();
+  }
+
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+    if (e.key === 'Escape') { input.value = cat.name; input.blur(); }
+  });
+}
+
+function syncCatSelect() {
+  const sel = document.getElementById('cat-select');
+  // Rebuild entire dropdown from CATS array (handles new custom cats)
+  const curVal = sel.value;
+  sel.innerHTML = CATS.map(cat =>
+    `<option value="${cat.id}">${cat.name}</option>`
+  ).join('');
+  if (curVal) sel.value = curVal;
+}
+
+// ── TASKS ──
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function renderBoard() {
+  const kanban = document.getElementById('kanban');
+  kanban.innerHTML = '';
+  let total=0, done=0, imp=0;
+
+  CATS.forEach(cat => {
+    const list = tasks[cat.id] || [];
+    total += list.length;
+    const doneList    = list.filter(t => t.done);
+    const pendingList = list.filter(t => !t.done);
+    done += doneList.length;
+    imp  += pendingList.filter(t => t.level==='imp').length;
+    const pct = list.length ? Math.round(doneList.length/list.length*100) : 0;
+
+    const col = document.createElement('div');
+    col.className = 'col';
+    col.draggable = true;
+    col.dataset.catId = cat.id;
+    setupColDrag(col);
+
+    // Header
+    col.innerHTML = `
+      <div class="col-header">
+        <div class="col-color-bar" style="background:${cat.color}"></div>
+        <div class="col-title-wrap">
+          <div class="col-drag-handle" title="拖拽排序">⠿</div>
+          <div class="col-title" style="color:${cat.color}" onclick="startEditCat(${cat.id}, this)" title="点击编辑名称">${cat.icon} ${cat.name}</div>
+          <span class="col-edit-hint">✏️ 点击编辑</span>
+        </div>
+        <div class="col-badge" style="background:${cat.light};color:${cat.color}">${list.length}</div>
+      </div>
+      <div class="col-prog">
+        <div class="col-prog-bar" style="width:${pct}%;background:${cat.color}"></div>
+      </div>
+    `;
+
+    // Tasks scroll area
+    const tasksDiv = document.createElement('div');
+    tasksDiv.className = 'col-tasks';
+
+    if (list.length === 0) {
+      tasksDiv.innerHTML = `<div class="col-empty">暂无任务<br><span style="font-size:0.65rem;opacity:0.6">点击下方快速添加</span></div>`;
+    } else {
+      // Pending tasks
+      pendingList.forEach(t => {
+        tasksDiv.appendChild(makeCard(cat, t));
+      });
+
+      // Done tasks section
+      if (doneList.length > 0) {
+        const div = document.createElement('div');
+        div.className = 'done-divider';
+        div.textContent = `已完成 ${doneList.length}`;
+        tasksDiv.appendChild(div);
+        doneList.forEach(t => {
+          tasksDiv.appendChild(makeCard(cat, t));
+        });
+      }
+    }
+
+    col.appendChild(tasksDiv);
+
+    // Inline add button
+    const addBtn = document.createElement('button');
+    addBtn.className = 'col-add-btn';
+    addBtn.innerHTML = `<span style="font-size:1rem;line-height:1">＋</span> 添加任务`;
+    addBtn.onclick = () => showInlineAdd(cat.id, addBtn, col);
+    col.appendChild(addBtn);
+
+    kanban.appendChild(col);
+  });
+
+  // Add category button
+  const addCatCol = document.createElement('div');
+  addCatCol.className = 'col-add-cat';
+  const addCatBtn = document.createElement('button');
+  addCatBtn.className = 'btn-add-cat';
+  addCatBtn.title = '添加新类别';
+  addCatBtn.textContent = '＋';
+  addCatBtn.onclick = openAddCatModal;
+  addCatCol.appendChild(addCatBtn);
+  kanban.appendChild(addCatCol);
+
+  document.getElementById('total-count').textContent = total;
+  document.getElementById('done-count').textContent  = done;
+  document.getElementById('imp-count').textContent   = imp;
+}
+
+function makeCard(cat, t) {
+  const card = document.createElement('div');
+  card.className = 'task-card' + (t.done ? ' done' : '');
+  card.dataset.taskId = t.id;
+
+  let dateHTML = '';
+  if (t.date) {
+    const [y, m, d] = t.date.split('-');
+    const dt = new Date(t.date + 'T00:00:00');
+    const now = new Date(); now.setHours(0,0,0,0);
+    const diff = Math.round((dt - now) / 86400000);
+    let cls = '';
+    if (!t.done && diff < 0)  cls = 'overdue';
+    else if (!t.done && diff <= 3) cls = 'soon';
+    const label = diff === 0 ? '今天' : diff === 1 ? '明天' : diff === -1 ? '昨天' : `${parseInt(m)}月${parseInt(d)}日`;
+    dateHTML = `<div class="task-card-date ${cls}">
+      <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="1" y="2" width="10" height="9" rx="1.5"/><line x1="4" y1="1" x2="4" y2="3"/><line x1="8" y1="1" x2="8" y2="3"/><line x1="1" y1="5" x2="11" y2="5"/>
+      </svg>
+      ${label}
+    </div>`;
+  }
+
+  const noteHTML = t.note ? `<div class="task-card-note">${esc(t.note)}</div>` : '';
+
+  card.innerHTML = `
+    <div class="task-card-top">
+      <div class="task-cb" onclick="event.stopPropagation();toggleTask(${cat.id},${t.id})">${t.done?'✓':''}</div>
+      <div style="flex:1">
+        <div class="task-card-text">${esc(t.text)}</div>
+        ${noteHTML}
+        ${dateHTML}
+      </div>
+    </div>
+    <div class="task-card-footer">
+      <span class="task-level-badge lv-${t.level}">${t.level==='imp'?'重要':'一般'}</span>
+      <button class="task-del" onclick="event.stopPropagation();deleteTask(${cat.id},${t.id})">删除</button>
+    </div>
+  `;
+
+  card.addEventListener('dblclick', () => openEditModal(cat.id, t.id));
+  return card;
+}
+
+function toggleTask(catId, taskId) {
+  const t = tasks[catId].find(x => x.id===taskId);
+  if (t) t.done = !t.done;
+  saveTasks();
+  renderBoard();
+  renderAgenda();
+}
+
+function deleteTask(catId, taskId) {
+  tasks[catId] = tasks[catId].filter(x => x.id!==taskId);
+  saveTasks();
+  renderBoard();
+  renderAgenda();
+}
+
+// ── SMART DATE PARSER ──
+function parseDateFromText(txt) {
+  const now = new Date();
+  const y   = now.getFullYear();
+
+  // 今天 / 明天 / 后天
+  if (/今天|今日/.test(txt)) return dateKey(now);
+  if (/明天|明日/.test(txt)) { const d = new Date(now); d.setDate(d.getDate()+1); return dateKey(d); }
+  if (/后天/.test(txt))      { const d = new Date(now); d.setDate(d.getDate()+2); return dateKey(d); }
+
+  // 本周/下周 + 星期X
+  const weekdays = ['日','一','二','三','四','五','六'];
+  const weekMatch = txt.match(/(本周|这周|下周)(一|二|三|四|五|六|日)/);
+  if (weekMatch) {
+    const offset = weekMatch[1] === '下周' ? 7 : 0;
+    const target = weekdays.indexOf(weekMatch[2]);
+    const d = new Date(now);
+    const cur = d.getDay();
+    let diff = target - cur + offset;
+    if (diff <= 0 && offset === 0) diff += 7;
+    d.setDate(d.getDate() + diff);
+    return dateKey(d);
+  }
+
+  // X月X号 / X月X日  (支持中文数字和阿拉伯数字)
+  const cnNum = {'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'十一':11,'十二':12};
+  const monthDayMatch = txt.match(/(\d{1,2}|一|二|三|四|五|六|七|八|九|十[一二]?)月(\d{1,2}|[一二三四五六七八九十百]+)[号日]/);
+  if (monthDayMatch) {
+    let mo = parseInt(monthDayMatch[1]) || cnNum[monthDayMatch[1]];
+    let dy = parseInt(monthDayMatch[2]) || cnNum[monthDayMatch[2]];
+    if (mo && dy) {
+      // if the date is already past this year, use next year
+      const candidate = new Date(y, mo-1, dy);
+      if (candidate < now) candidate.setFullYear(y+1);
+      return dateKey(candidate);
+    }
+  }
+
+  // X/X 格式 e.g. 3/13
+  const slashMatch = txt.match(/(\d{1,2})\/(\d{1,2})/);
+  if (slashMatch) {
+    const mo = parseInt(slashMatch[1]), dy = parseInt(slashMatch[2]);
+    const candidate = new Date(y, mo-1, dy);
+    if (candidate < now) candidate.setFullYear(y+1);
+    return dateKey(candidate);
+  }
+
+  return null;
+}
+
+function addTask() {
+  const inp   = document.getElementById('task-input');
+  const catId = parseInt(document.getElementById('cat-select').value);
+  const lv    = document.getElementById('level-select').value;
+  const manualDt = document.getElementById('date-select').value;
+  const txt   = inp.value.trim();
+  if (!txt) { inp.focus(); return; }
+
+  // Auto-detect date from text, fallback to manual date picker
+  const detectedDt = parseDateFromText(txt);
+  const finalDt    = detectedDt || manualDt || '';
+
+  // Sync date picker to reflect detected date
+  if (detectedDt) {
+    document.getElementById('date-select').value = detectedDt;
+    setTimeout(() => document.getElementById('date-select').value = '', 1500);
+  }
+
+  tasks[catId].unshift({ id: Date.now(), text: txt, level: lv, done: false, date: finalDt });
+  inp.value = '';
+  inp.focus();
+  saveTasks();
+  renderBoard();
+  renderAgenda();
+}
+
+document.getElementById('task-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addTask();
+});
+
+// ── INIT ──
+const d = new Date();
+const days = ['日','一','二','三','四','五','六'];
+document.getElementById('date-display').textContent =
+  `${d.getFullYear()} · ${String(d.getMonth()+1).padStart(2,'0')} · ${String(d.getDate()).padStart(2,'0')} · 星期${days[d.getDay()]}`;
+
+syncCatSelect();
+renderCal();
+renderBoard();
+
+// ── DAILY QUOTE (离线名言库) ──
+const QUOTES = [
+  { quote: '管理就是把事情做对，领导力是做对的事情。', author: '彼得·德鲁克', book: '' },
+  { quote: '有效的管理者不是从任务开始，而是从时间开始。', author: '彼得·德鲁克', book: '卓有成效的管理者' },
+  { quote: '一个人能走多远，取决于他与谁同行。', author: '杰克·韦尔奇', book: '' },
+  { quote: '领导力不是关于你，而是关于你服务的人。', author: '肯·布兰查德', book: '一分钟经理人' },
+  { quote: '如果你想造一艘船，不要召集人来收集木材，而是激起他们对大海的渴望。', author: '安托万·德·圣埃克苏佩里', book: '' },
+  { quote: '授权不是放权，而是在信任基础上的责任共担。', author: '史蒂芬·柯维', book: '高效能人士的七个习惯' },
+  { quote: '没有执行力，再好的战略也只是空谈。', author: '拉里·博西迪', book: '执行' },
+  { quote: '专注是把拒绝说"不"说给成百上千个好主意。', author: '史蒂夫·乔布斯', book: '' },
+  { quote: '你无法管理你无法衡量的东西。', author: '彼得·德鲁克', book: '' },
+  { quote: '文化吃战略当早餐。', author: '彼得·德鲁克', book: '' },
+  { quote: '最危险的浪费是我们不知道自己在浪费的那部分。', author: '大野耐一', book: '丰田生产方式' },
+  { quote: '变革不是从顶层开始的，而是从每一个愿意承担责任的人开始的。', author: '彼得·圣吉', book: '第五项修炼' },
+  { quote: '雇用比你聪明的人，然后放手让他们干。', author: '史蒂夫·乔布斯', book: '' },
+  { quote: '领导者的任务不是成为最聪明的人，而是汇聚最聪明的人。', author: '杰克·韦尔奇', book: '' },
+  { quote: '给我六个小时砍树，我会用前四个小时磨斧子。', author: '亚伯拉罕·林肯', book: '' },
+  { quote: '人们不是因为你的产品而追随你，而是因为你为什么做这件事。', author: '西蒙·西奈克', book: '从"为什么"开始' },
+  { quote: '当你停止学习，你就开始落后。', author: '比尔·盖茨', book: '' },
+  { quote: '完成比完美更重要。', author: '谢丽尔·桑德伯格', book: '向前一步' },
+  { quote: '不要告诉人们怎么做，告诉他们做什么，让他们用自己的聪明才智给你惊喜。', author: '乔治·巴顿', book: '' },
+  { quote: '把对的人放在对的位置上，比制定对的战略更重要。', author: '吉姆·柯林斯', book: '从优秀到卓越' },
+  { quote: '每一次危机都是一次机会，每一次困难都是一次成长。', author: '任正非', book: '' },
+  { quote: '真正的领导力源于影响力，而非权威。', author: '肯尼斯·布兰查德', book: '' },
+  { quote: '速度是一切。这是硅谷最重要的商业法则。', author: '埃里克·施密特', book: '重新定义公司' },
+  { quote: '优秀的管理者会放大团队每个人的优势，而不是纠正弱点。', author: '马库斯·白金汉', book: '首先，打破一切常规' },
+  { quote: '工作中最大的问题是，每个人都认为其他人知道该怎么做。', author: '伯特兰·罗素', book: '' },
+  { quote: '团队的力量取决于最弱的一环，但团队的成就来自每个人的最强贡献。', author: '帕特里克·兰西奥尼', book: '团队协作的五大障碍' },
+  { quote: '简单是可靠的前提。', author: '埃兹格·迪科斯彻', book: '' },
+  { quote: '一流的人才找一流的人，二流的人才找三流的人。', author: '史蒂夫·乔布斯', book: '' },
+  { quote: '战略是选择不做什么，和选择做什么同样重要。', author: '迈克尔·波特', book: '' },
+  { quote: '一个好问题胜过一千个好答案。', author: '彼得·德鲁克', book: '' },
+  { quote: '管理者的首要任务是让正确的事情发生。', author: '彼得·德鲁克', book: '管理的实践' },
+  { quote: '伟大的领导者不是最有权力的人，而是让周围的人更有力量的人。', author: '谢丽尔·桑德伯格', book: '' },
+  { quote: '执行是战略与现实之间的桥梁。', author: '拉里·博西迪', book: '执行' },
+  { quote: '成功不是终点，失败也不是末日，重要的是继续前行的勇气。', author: '温斯顿·丘吉尔', book: '' },
+  { quote: '管理是一门艺术，它的本质是通过他人完成工作。', author: '玛丽·帕克·福莱特', book: '' },
+  { quote: '最好的管理方式是让员工感受到他们的工作是有意义的。', author: '弗雷德里克·赫茨伯格', book: '' },
+  { quote: '创新是把创意转变为发票的过程。', author: '理查德·布兰森', book: '' },
+  { quote: '风险来自于不知道自己在做什么。', author: '沃伦·巴菲特', book: '' },
+  { quote: '成功的秘诀在于坚守你的核心价值观，同时对变化保持灵活。', author: '霍华德·舒尔茨', book: '将心注入' },
+  { quote: '商业中没有最终的胜利，只有持续的竞争。', author: '迈克尔·波特', book: '' },
+  { quote: '最好的投资是投资于自己。', author: '沃伦·巴菲特', book: '' },
+  { quote: '企业家精神就是在资源不足的情况下追求机会。', author: '霍华德·斯蒂文森', book: '' },
+  { quote: '愿景没有执行只是幻觉。', author: '托马斯·爱迪生', book: '' },
+  { quote: '领导力的核心是信任，信任的基础是言行一致。', author: '沃伦·本尼斯', book: '领导者论' },
+  { quote: '成功的公司不是因为他们做了什么，而是因为他们为什么这么做。', author: '西蒙·西奈克', book: '从"为什么"开始' },
+  { quote: '人才是唯一能增值的资产。', author: '汤姆·彼得斯', book: '' },
+  { quote: '管理的本质是激发人的善意。', author: '韦尔奇', book: '' },
+  { quote: '要想走得快，一个人走；要想走得远，一起走。', author: '非洲谚语', book: '' },
+  { quote: '卓越不是一种行为，而是一种习惯。', author: '亚里士多德', book: '' },
+  { quote: '企业的目的是创造和留住顾客。', author: '彼得·德鲁克', book: '管理的实践' },
+  { quote: '最大的危险不是目标太高而没达到，而是目标太低而达到了。', author: '米开朗基罗', book: '' },
+  { quote: '好的判断来自于经验，而经验来自于坏的判断。', author: '沃尔特·雷斯顿', book: '' },
+  { quote: '绩效文化的关键是坦诚，坦诚需要勇气。', author: '杰克·韦尔奇', book: '赢' },
+  { quote: '如果你不能简单地解释，说明你还没有真正理解。', author: '阿尔伯特·爱因斯坦', book: '' },
+  { quote: '管理知识工作者最重要的事，是让他们自我管理。', author: '彼得·德鲁克', book: '' },
+  { quote: '以身作则不是影响别人的方法之一，而是唯一方法。', author: '阿尔伯特·史怀哲', book: '' },
+  { quote: '决定一家公司命运的，往往不是最大的决策，而是日常的选择。', author: '吉姆·柯林斯', book: '基业长青' },
+  { quote: '客户不是来买产品的，他们是来解决问题的。', author: '克莱顿·克里斯坦森', book: '创新者的窘境' },
+  { quote: '最好的组织是让平凡的人做出不平凡的成就。', author: '彼得·德鲁克', book: '' },
+  { quote: '信息是管理的血液，沟通是管理的心脏。', author: '赫伯特·西蒙', book: '' },
+  { quote: '计划不如变化快，但没有计划更糟糕。', author: '德怀特·艾森豪威尔', book: '' },
+  { quote: '真正的效率来自于把有限的时间用在最重要的事情上。', author: '史蒂芬·柯维', book: '高效能人士的七个习惯' },
+  { quote: '每个人都应该有勇气按自己的鼓点前进。', author: '亨利·大卫·梭罗', book: '' },
+  { quote: '失败是成功之母，但你必须从失败中学到东西。', author: '亨利·福特', book: '' },
+  { quote: '最好的商业模式是让客户成为你的推销员。', author: '菲利普·科特勒', book: '' },
+  { quote: '重要的不是你知道什么，而是你不知道你不知道什么。', author: '彼得·德鲁克', book: '' },
+  { quote: '管理者必须学会说"我不知道"，这是智慧的开始。', author: '彼得·德鲁克', book: '' },
+  { quote: '每一个伟大的成就背后，都有一个伟大的团队。', author: '史蒂夫·乔布斯', book: '' },
+  { quote: '谦逊不是软弱，而是一种力量。', author: '约翰·麦克斯韦', book: '' },
+  { quote: '商业的本质是价值交换。', author: '菲利普·科特勒', book: '营销管理' },
+  { quote: '领导力就是让追随者愿意在没有监督的情况下仍然努力工作。', author: '克劳迪娅·塞普蒂亚', book: '' },
+  { quote: '成功企业的共同点：他们都在不断地问"为什么不？"', author: '罗伯特·肯尼迪', book: '' },
+  { quote: '最好的决策来自于多元化的观点。', author: '斯科特·佩奇', book: '差异' },
+  { quote: '优秀的领导者懂得在该放手时放手。', author: '肯·布兰查德', book: '' },
+  { quote: '企业文化是非正式的管理体系。', author: '特伦斯·迪尔', book: '企业文化' },
+  { quote: '战略不是计划，而是一种思维方式。', author: '亨利·明茨伯格', book: '战略历程' },
+  { quote: '管理就是设定优先级然后坚决执行。', author: '拉里·博西迪', book: '' },
+  { quote: '创新不是为了创新而创新，而是为了解决问题。', author: '蒂姆·布朗', book: '设计改变一切' },
+  { quote: '数据是新时代的石油，但提炼才能产生价值。', author: '克莱夫·汉比', book: '' },
+  { quote: '一个组织的潜力等于其成员潜力的总和减去内耗。', author: '帕特里克·兰西奥尼', book: '' },
+  { quote: '最好的战略是把复杂的事情简单化。', author: '杰克·韦尔奇', book: '' },
+  { quote: '没有信任，就没有团队。', author: '帕特里克·兰西奥尼', book: '团队协作的五大障碍' },
+  { quote: '激励不是让人做他们不想做的事，而是帮助他们做他们想做的事。', author: '道格拉斯·麦格雷戈', book: '' },
+  { quote: '优秀的经理人把员工的优势当作资源，而不是把员工的弱点当作问题。', author: '马库斯·白金汉', book: '' },
+  { quote: '最难的管理决策，往往是最重要的管理决策。', author: '彼得·德鲁克', book: '' },
+  { quote: '清晰的目标是高效执行的前提。', author: '安迪·格鲁夫', book: '只有偏执狂才能生存' },
+  { quote: '公司的方向比速度更重要。', author: '史蒂夫·乔布斯', book: '' },
+  { quote: '管理者要做的，是把对的人放在对的岗位上，然后放手。', author: '杰克·韦尔奇', book: '赢' },
+  { quote: '真正的竞争优势来自于持续学习和持续创新。', author: '彼得·圣吉', book: '第五项修炼' },
+  { quote: '沟通的最大问题是以为已经沟通了。', author: '乔治·萧伯纳', book: '' },
+  { quote: '预算是把过去投射到未来，而战略是把未来拉回现在。', author: '加里·哈默尔', book: '' },
+  { quote: '好的管理者懂得用问题引导思考，而不是用答案终止思考。', author: '迈克尔·马奎特', book: '' },
+  { quote: '团队成功的关键是每个人都清楚自己的角色。', author: '比尔·贝利奇克', book: '' },
+  { quote: '危机是检验领导力的最好时机。', author: '鲁迪·朱利安尼', book: '领导力' },
+  { quote: '最成功的企业，都有强烈的使命感。', author: '霍华德·舒尔茨', book: '' },
+  { quote: '在不确定的世界里，灵活性是最重要的战略资产。', author: '迈克尔·波特', book: '' },
+  { quote: '管理者的角色是创造让人才发光的环境。', author: '道格拉斯·麦格雷戈', book: '企业的人性面' },
+  { quote: '最好的反馈是具体的、及时的和可行动的。', author: '肯·布兰查德', book: '' },
+  { quote: '领导不是统治，而是服务。', author: '罗伯特·格林里夫', book: '仆人式领导' },
+  { quote: '不懂得授权的管理者，是在限制团队的天花板。', author: '约翰·麦克斯韦', book: '领导力21法则' },
+  { quote: '把顾客放在第一位，股东自然会受益。', author: '山姆·沃尔顿', book: '' },
+  { quote: '最贵的成本是机会成本。', author: '彼得·德鲁克', book: '' },
+  { quote: '竞争不是为了打败对手，而是为了更好地服务客户。', author: '菲利普·科特勒', book: '' },
+  { quote: '管理者应该像园丁一样，创造生长的条件，而不是控制生长的方向。', author: '彼得·圣吉', book: '' },
+  { quote: '一个好的系统比一个好的人更可靠。', author: '爱德华兹·戴明', book: '' },
+  { quote: '质量不是检验出来的，而是设计出来的。', author: '爱德华兹·戴明', book: '' },
+  { quote: '持续改进是竞争优势的来源。', author: '大野耐一', book: '' },
+  { quote: '最危险的竞争对手不是你知道的，而是你不知道的。', author: '比尔·盖茨', book: '' },
+  { quote: '谷歌的成功不是因为我们最聪明，而是因为我们雇用了最聪明的人。', author: '埃里克·施密特', book: '' },
+  { quote: '失去金钱可以重新赢得，失去声誉则难以挽回。', author: '沃伦·巴菲特', book: '' },
+  { quote: '做正确的事，而不只是正确地做事。', author: '彼得·德鲁克', book: '' },
+  { quote: '最好的商业计划是能够随环境变化而调整的计划。', author: '迈克·泰森', book: '' },
+  { quote: '把小事做好，才能有机会做大事。', author: '科比·布莱恩特', book: '' },
+  { quote: '系统思维是解决复杂问题的关键。', author: '彼得·圣吉', book: '第五项修炼' },
+  { quote: '企业最重要的资产在资产负债表上找不到。', author: '汤姆·斯图尔特', book: '智力资本' },
+  { quote: '每一个问题背后都是一个未被满足的需求。', author: '克莱顿·克里斯坦森', book: '' },
+  { quote: '用数据说话，但别忘了人性。', author: '安迪·格鲁夫', book: '' },
+  { quote: '品牌是一个承诺，一个你必须每天兑现的承诺。', author: '霍华德·舒尔茨', book: '' },
+  { quote: '市场不会奖励努力，只会奖励结果。', author: '迈克尔·波特', book: '' },
+  { quote: '最成功的人是那些能够把复杂问题简单化的人。', author: '查理·芒格', book: '' },
+  { quote: '投资于知识，收益最高。', author: '本杰明·富兰克林', book: '' },
+  { quote: '管理的核心是沟通，沟通的核心是倾听。', author: '彼得·德鲁克', book: '' },
+  { quote: '好的战略不是做更多，而是做更少但更好。', author: '迈克尔·波特', book: '' },
+  { quote: '纪律是自由的基础。', author: '吉姆·柯林斯', book: '从优秀到卓越' },
+  { quote: '最聪明的人知道自己不知道什么。', author: '苏格拉底', book: '' },
+  { quote: '组织变革的最大障碍是成功本身。', author: '克莱顿·克里斯坦森', book: '创新者的窘境' },
+  { quote: '最好的时间管理是消除不必要的工作。', author: '彼得·德鲁克', book: '' },
+  { quote: '反馈是早餐中最重要的那道菜。', author: '肯·布兰查德', book: '' },
+  { quote: '没有标准，就没有改进。', author: '大野耐一', book: '' },
+  { quote: '成功的并购要靠文化融合，而不只是财务计算。', author: '杰克·韦尔奇', book: '' },
+  { quote: '最好的产品是那些客户向朋友推荐的产品。', author: '弗雷德·赖克赫尔德', book: '终极问题' },
+  { quote: '一家公司的价值观不是写在墙上的，而是体现在决策中的。', author: '帕特里克·兰西奥尼', book: '' },
+  { quote: '最高效的会议是不需要开的会议。', author: '彼得·德鲁克', book: '' },
+  { quote: '战略执行力比战略本身更重要。', author: '罗伯特·卡普兰', book: '平衡计分卡' },
+  { quote: '把员工当合伙人，而不只是雇员。', author: '山姆·沃尔顿', book: '' },
+  { quote: '创造力就是把不同的事物联系在一起。', author: '史蒂夫·乔布斯', book: '' },
+  { quote: '企业的核心竞争力是竞争对手难以复制的能力。', author: '加里·哈默尔', book: '竞争优势' },
+  { quote: '最好的激励来自工作本身，而不是薪酬。', author: '弗雷德里克·赫茨伯格', book: '' },
+  { quote: '领导者的首要职责是定义现实，然后给人希望。', author: '拿破仑·波拿巴', book: '' },
+  { quote: '企业要像创业公司一样思考，像大公司一样执行。', author: '埃里克·施密特', book: '重新定义公司' },
+  { quote: '最好的策略是把复杂问题分解成简单步骤。', author: '查理·芒格', book: '' },
+  { quote: '效率是做对的事情，效能是正确地做事情。', author: '彼得·德鲁克', book: '' },
+  { quote: '领导力是影响力，不是职位。', author: '约翰·麦克斯韦', book: '领导力21法则' },
+  { quote: '好的流程让普通人也能做出好的结果。', author: '迈克尔·哈默', book: '企业再造' },
+  { quote: '最伟大的领导者是那些让追随者也成为领导者的人。', author: '罗萨贝丝·莫斯·坎特', book: '' },
+  { quote: '在变化中寻找机会，而不是稳定中寻求安慰。', author: '杰克·韦尔奇', book: '' },
+  { quote: '最好的商业伙伴关系建立在互信和互补上。', author: '沃伦·巴菲特', book: '' },
+  { quote: '客户满意度是结果，员工满意度是原因。', author: '詹姆斯·赫斯克特', book: '服务利润链' },
+  { quote: '可持续的竞争优势来自持续的创新。', author: '迈克尔·波特', book: '' },
+  { quote: '最好的时机是现在。', author: '中国谚语', book: '' },
+  { quote: '真正的问题不是如何避免失败，而是如何从失败中学习。', author: '艾米·埃德蒙森', book: '无畏的组织' },
+  { quote: '心理安全感是高效团队的基础。', author: '艾米·埃德蒙森', book: '无畏的组织' },
+  { quote: '把时间花在你的强项上，把弱项外包出去。', author: '彼得·德鲁克', book: '' },
+  { quote: '最成功的企业都是学习型组织。', author: '彼得·圣吉', book: '第五项修炼' },
+  { quote: '不是最强的物种存活，而是最能适应变化的物种存活。', author: '查尔斯·达尔文', book: '' },
+  { quote: '每个问题都是一个伪装的机会。', author: '约翰·亚当斯', book: '' },
+  { quote: '没有目标的行动只是浪费时间。', author: '彼得·德鲁克', book: '' },
+  { quote: '最好的领导者是那些知道何时该听取意见的人。', author: '沃伦·本尼斯', book: '' },
+  { quote: '企业文化是企业战略的土壤。', author: '路易斯·郭士纳', book: '谁说大象不能跳舞' },
+  { quote: '创新的反义词不是失败，而是不去尝试。', author: '塞斯·戈丁', book: '' },
+  { quote: '管理者要做的决定，往往是在不完整信息下做的决定。', author: '安迪·格鲁夫', book: '只有偏执狂才能生存' },
+  { quote: '团队绩效的天花板是领导者的能力上限。', author: '约翰·麦克斯韦', book: '' },
+  { quote: '最好的产品策略是深刻理解客户的痛点。', author: '史蒂夫·乔布斯', book: '' },
+  { quote: '做企业就像种树，需要时间和耐心。', author: '任正非', book: '' },
+  { quote: '成功的秘诀是不停地尝试，不停地改进。', author: '托马斯·爱迪生', book: '' },
+  { quote: '数字化不是一个项目，而是一种持续的旅程。', author: '萨蒂亚·纳德拉', book: '刷新' },
+  { quote: '最伟大的管理工具是清晰的期望。', author: '马库斯·白金汉', book: '' },
+  { quote: '真正的聆听是理解对方，而不只是等待自己发言。', author: '史蒂芬·柯维', book: '高效能人士的七个习惯' },
+  { quote: '好的企业文化会吸引好的人才，好的人才会强化好的文化。', author: '本·霍洛维茨', book: '创业维艰' },
+  { quote: '最好的商业战略是创造别人无法复制的价值。', author: '迈克尔·波特', book: '竞争战略' },
+  { quote: '一流的执行可以弥补二流的战略，但一流的战略无法弥补二流的执行。', author: '拉里·博西迪', book: '执行' },
+  { quote: '企业的使命是创造一个比我们到来之前更好的世界。', author: '保罗·波尔曼', book: '' },
+  { quote: '最好的会议是有明确目的、明确决策、明确责任人的会议。', author: '帕特里克·兰西奥尼', book: '会议的五大功能障碍' },
+  { quote: '知识工作者的生产力取决于他们是否在做正确的事情。', author: '彼得·德鲁克', book: '' },
+  { quote: '最大的浪费不是做错事，而是把精力放在错误的事情上。', author: '彼得·德鲁克', book: '' },
+  { quote: '领导者要有勇气说出不舒服的真相。', author: '杰克·韦尔奇', book: '赢' },
+  { quote: '最好的商业模式是让双方都赢。', author: '史蒂芬·柯维', book: '' },
+  { quote: '公司的DNA是由其创始人的行为决定的。', author: '本·霍洛维茨', book: '创业维艰' },
+  { quote: '最好的学习来自行动，而不是教室。', author: '约翰·杜威', book: '' },
+  { quote: '差异化是所有商业战略的核心。', author: '迈克尔·波特', book: '' },
+  { quote: '成功不是偶然的，它是系统性努力的结果。', author: '吉姆·柯林斯', book: '从优秀到卓越' },
+  { quote: '最好的危机管理是在危机发生之前做好准备。', author: '罗伯特·希斯', book: '危机管理' },
+  { quote: '人才密度决定了公司能达到的高度。', author: '里德·哈斯廷斯', book: '不拘一格' },
+  { quote: '透明度是建立信任的最快途径。', author: '里德·哈斯廷斯', book: '不拘一格' },
+  { quote: '要在动荡中保持清醒，在稳定中保持警觉。', author: '安迪·格鲁夫', book: '' },
+  { quote: '最好的绩效管理是持续对话，而不是年度考核。', author: '道格拉斯·麦格雷戈', book: '' },
+  { quote: '平庸的管理者给答案，伟大的管理者给框架。', author: '罗杰·马丁', book: '' },
+  { quote: '创新需要一定程度的混乱和无序。', author: '汤姆·彼得斯', book: '追求卓越' },
+  { quote: '最好的决策来自于多样化的声音，而不是一致的赞同。', author: '艾米·埃德蒙森', book: '' },
+  { quote: '企业成功的关键是专注于客户价值，而不是竞争对手。', author: '杰夫·贝佐斯', book: '' },
+  { quote: '第一天的精神是保持创业公司的热情与执行力。', author: '杰夫·贝佐斯', book: '' },
+  { quote: '明天永远是最好的生意日。', author: '托马斯·爱迪生', book: '' },
+  { quote: '最好的品牌故事是真实的故事。', author: '塞斯·戈丁', book: '紫牛' },
+  { quote: '做决策时要问自己：10分钟后、10个月后、10年后我会怎么看这个决策？', author: '苏西·韦尔奇', book: '10-10-10' },
+  { quote: '最好的团队文化是让每个人都感到被尊重和被倾听。', author: '帕特里克·兰西奥尼', book: '' },
+  { quote: '成功的企业家是那些能够在不确定中找到确定的人。', author: '史蒂夫·布兰克', book: '' },
+  { quote: '商业战略的本质是取舍，鱼和熊掌不可兼得。', author: '迈克尔·波特', book: '什么是战略' },
+  { quote: '最好的领导者是那些能够在混乱中保持冷静的人。', author: '科林·鲍威尔', book: '' },
+  { quote: '纪律等于自由。', author: '乔科·威林克', book: '极端所有权' },
+  { quote: '专注于过程，结果自然会来。', author: '尼克·萨班', book: '' },
+  { quote: '最高效的沟通是直接说出你想要的结果。', author: '肯·布兰查德', book: '' },
+  { quote: '赢得争论的最好方式是避免争论。', author: '戴尔·卡耐基', book: '人性的弱点' },
+  { quote: '影响他人的最好方式是真诚地关心他们。', author: '戴尔·卡耐基', book: '人性的弱点' },
+  { quote: '最好的销售是不像销售的销售。', author: '丹尼尔·平克', book: '全新销售' },
+  { quote: '人是目的，不是手段。', author: '伊曼努尔·康德', book: '' },
+  { quote: '最好的激励机制是让人感到自己的工作有意义。', author: '丹尼尔·平克', book: '驱动力' },
+  { quote: '自主、专精、目的，是内在动机的三个来源。', author: '丹尼尔·平克', book: '驱动力' },
+  { quote: '卓越的组织不是没有问题，而是能快速解决问题。', author: '爱德华兹·戴明', book: '' },
+  { quote: '最难的管理挑战是管理那些比你聪明的人。', author: '安迪·格鲁夫', book: '格鲁夫给经理人的第一课' },
+  { quote: 'OKR不是绩效考核工具，而是目标对齐工具。', author: '约翰·杜尔', book: '这就是OKR' },
+  { quote: '最好的组织设计是让信息流动最顺畅的设计。', author: '杰夫·贝佐斯', book: '' },
+  { quote: '领导者要在团队中建立比自己离开后还能运作的系统。', author: '约翰·麦克斯韦', book: '' },
+  { quote: '最好的战略规划是留有足够的灵活性。', author: '亨利·明茨伯格', book: '' },
+  { quote: '成功的并购关键在于整合，而不是收购本身。', author: '克莱顿·克里斯坦森', book: '' },
+  { quote: '最好的客户服务是不需要客户服务。', author: '杰夫·贝佐斯', book: '' },
+  { quote: '伟大的产品来自于对用户的深刻同理心。', author: '蒂姆·布朗', book: '设计改变一切' },
+  { quote: '最好的商业战略是建立飞轮效应。', author: '吉姆·柯林斯', book: '飞轮效应' },
+  { quote: '复利是世界第八大奇迹，在商业中同样适用。', author: '沃伦·巴菲特', book: '' },
+  { quote: '最成功的公司都有清晰的北极星指标。', author: '肖恩·埃利斯', book: '增长黑客' },
+  { quote: '优秀的管理者把问题变成机会，平庸的管理者把机会变成问题。', author: '彼得·德鲁克', book: '' },
+  { quote: '最好的战略不是预测未来，而是创造未来。', author: '加里·哈默尔', book: '管理大未来' },
+  { quote: '成功的变革需要紧迫感、愿景和短期胜利。', author: '约翰·科特', book: '领导变革' },
+  { quote: '最大的障碍往往在我们自己的思维里。', author: '彼得·圣吉', book: '第五项修炼' },
+  { quote: '经营企业就是经营人心。', author: '松下幸之助', book: '' },
+  { quote: '事业是做出来的，不是计划出来的。', author: '松下幸之助', book: '' },
+  { quote: '素直之心，是接受一切、学习一切的心。', author: '松下幸之助', book: '' },
+  { quote: '水满则溢，月满则亏，做人做事要留有余地。', author: '中国古训', book: '' },
+  { quote: '千里之行，始于足下。', author: '老子', book: '道德经' },
+  { quote: '知人者智，自知者明；胜人者有力，自胜者强。', author: '老子', book: '道德经' },
+  { quote: '上善若水，水善利万物而不争。', author: '老子', book: '道德经' },
+  { quote: '合抱之木，生于毫末；九层之台，起于累土。', author: '老子', book: '道德经' },
+  { quote: '工欲善其事，必先利其器。', author: '孔子', book: '论语' },
+  { quote: '三人行，必有我师焉。', author: '孔子', book: '论语' },
+  { quote: '知之者不如好之者，好之者不如乐之者。', author: '孔子', book: '论语' },
+  { quote: '吾日三省吾身：为人谋而不忠乎？与朋友交而不信乎？传不习乎？', author: '孔子', book: '论语' },
+  { quote: '不积跬步，无以至千里；不积小流，无以成江海。', author: '荀子', book: '劝学' },
+  { quote: '凡事预则立，不预则废。', author: '《礼记》', book: '' },
+  { quote: '运筹帷幄之中，决胜千里之外。', author: '司马迁', book: '史记' },
+  { quote: '博学之，审问之，慎思之，明辨之，笃行之。', author: '《中庸》', book: '' },
+  { quote: '君子和而不同，小人同而不和。', author: '孔子', book: '论语' },
+  { quote: '以铜为镜，可以正衣冠；以史为镜，可以知兴替；以人为镜，可以明得失。', author: '唐太宗', book: '' },
+  { quote: '没有完美的个人，只有完美的团队。', author: '任正非', book: '' },
+  { quote: '胜利不是目的，持续胜利才是目的。', author: '任正非', book: '' },
+  { quote: '鸡蛋，从外打破是食物，从内打破是生命。', author: '任正非', book: '' },
+  { quote: '小胜靠智，大胜靠德。', author: '中国商业谚语', book: '' },
+  { quote: '做企业要有敬畏之心，对规律的敬畏，对人的敬畏。', author: '柳传志', book: '' },
+  { quote: '联想的成功靠的是一套完整的管理体系，而不是几个聪明人。', author: '柳传志', book: '' },
+  { quote: '要搭班子，定战略，带队伍。', author: '柳传志', book: '' },
+  { quote: '先做人，再做事。', author: '中国商业谚语', book: '' },
+  { quote: '创业容易守业难，守业更比创业难。', author: '中国商业谚语', book: '' },
+  { quote: '方向比努力重要，选择比勤奋重要。', author: '中国管理谚语', book: '' },
+  { quote: '用人不疑，疑人不用。', author: '中国管理谚语', book: '' },
+  { quote: '人才是第一资源，创新是第一动力。', author: '中国管理理念', book: '' },
+  { quote: '百年企业的核心是文化，百年文化的核心是价值观。', author: '中国管理谚语', book: '' },
+  { quote: '管理的本质是激活人，让每一个人成为自己的CEO。', author: '张瑞敏', book: '' },
+  { quote: '没有成功的企业，只有时代的企业。', author: '张瑞敏', book: '' },
+  { quote: '在互联网时代，传统企业最大的竞争对手不是同行，而是颠覆者。', author: '马云', book: '' },
+  { quote: '今天很残酷，明天更残酷，后天很美好，但绝大多数人死在明天晚上。', author: '马云', book: '' },
+  { quote: '梦想还是要有的，万一实现了呢。', author: '马云', book: '' },
+  { quote: '最好的机会往往藏在别人抱怨最多的地方。', author: '马云', book: '' },
+  { quote: '聪明是一种天赋，而善良是一种选择。', author: '杰夫·贝佐斯', book: '' },
+  { quote: '长期主义是最好的竞争战略。', author: '杰夫·贝佐斯', book: '' },
+  { quote: '永远对客户保持好奇心，这是创新的源泉。', author: '杰夫·贝佐斯', book: '' },
+  { quote: '你的品牌是人们在你不在场时对你的评价。', author: '杰夫·贝佐斯', book: '' },
+  { quote: '最好的投资回报率来自于提升员工能力。', author: '谷歌', book: '' },
+  { quote: '20%的时间用于创新，80%的时间用于执行。', author: '谷歌管理原则', book: '' },
+  { quote: '最好的会议以决策结束，最差的会议以讨论结束。', author: '管理学原则', book: '' },
+  { quote: '高效的人管理精力，而不只是管理时间。', author: '吉姆·洛尔', book: '精力管理' },
+  { quote: '商业的本质是创造价值，分享价值。', author: '管理学原则', book: '' },
+  { quote: '管理者要做的第一件事是让正确的人上车。', author: '吉姆·柯林斯', book: '从优秀到卓越' },
+  { quote: '企业的核心价值观不能因市场变化而改变。', author: '吉姆·柯林斯', book: '基业长青' },
+  { quote: '大多数问题之所以复杂，是因为我们没有找到真正的根因。', author: '爱德华兹·戴明', book: '' },
+  { quote: '最好的质量管理是把质量融入过程，而不是检验出来。', author: '爱德华兹·戴明', book: '' },
+  { quote: '持续学习是在快速变化时代中唯一可持续的竞争优势。', author: '阿里·德赫斯', book: '长寿公司' },
+  { quote: '组织的学习速度必须快于环境的变化速度。', author: '阿里·德赫斯', book: '' },
+  { quote: '最好的客户关系是长期的伙伴关系。', author: '菲利普·科特勒', book: '' },
+  { quote: '营销是关于承诺，销售是关于兑现承诺。', author: '菲利普·科特勒', book: '' },
+  { quote: '如果你是房间里最聪明的人，你走错了房间。', author: '理查德·费曼', book: '' },
+  { quote: '人生中最重要的技能是沟通，最重要的沟通技巧是倾听。', author: '卡尔·罗杰斯', book: '' },
+  { quote: '反脆弱性：不仅能承受冲击，还能从冲击中获益。', author: '纳西姆·塔勒布', book: '反脆弱' },
+  { quote: '最难预测的是不可预测的事，最好的准备是增强适应性。', author: '纳西姆·塔勒布', book: '黑天鹅' },
+  { quote: '把注意力放在自己能控制的事情上，忽略不能控制的事情。', author: '马可·奥勒留', book: '沉思录' },
+  { quote: '领导者首先要管理好自己，才能管理好别人。', author: '彼得·德鲁克', book: '' },
+  { quote: '最好的策略是找到你最擅长的事，然后把它做到极致。', author: '加里·凯勒', book: '最重要的事只有一件' },
+  { quote: '专注于一件最重要的事，其他事情自然会变得更容易或不再必要。', author: '加里·凯勒', book: '最重要的事只有一件' },
+  { quote: '成功不是一个点，而是一条线，一个持续的过程。', author: '托尼·罗宾斯', book: '' },
+  { quote: '改变命运的不是环境，而是你选择如何回应环境。', author: '斯蒂芬·R·柯维', book: '' },
+  { quote: '习惯是最好的仆人，也是最坏的主人。', author: '纳撒尼尔·埃蒙斯', book: '' },
+  { quote: '在正确的时间做正确的事，是最高的效率。', author: '彼得·德鲁克', book: '' },
+  { quote: '领导力不是关于拥有所有答案，而是关于提出正确的问题。', author: '罗纳德·海菲茨', book: '领导力，没有简单答案' },
+  { quote: '最优秀的领导者是那些能让团队不需要他们的领导者。', author: '老子', book: '道德经' },
+  { quote: '信任，是一切合作的基础；透明，是建立信任的路径。', author: '查尔斯·汉迪', book: '' },
+  { quote: '当你不再需要获得认可时，你就真正自由了。', author: '史蒂夫·乔布斯', book: '' },
+  { quote: '最好的职业发展是让你的上司比你更需要你。', author: '哈维·麦凯', book: '' },
+  { quote: '不要和我说你多努力，告诉我你取得了什么结果。', author: '安迪·格鲁夫', book: '格鲁夫给经理人的第一课' },
+  { quote: '最好的反馈文化是持续、具体、双向的。', author: '金·斯科特', book: '彻底坦白' },
+  { quote: '关心个人，直接挑战，这是彻底坦白的两个维度。', author: '金·斯科特', book: '彻底坦白' },
+  { quote: '最危险的员工不是能力差的，而是有毒的团队文化携带者。', author: '里德·哈斯廷斯', book: '不拘一格' },
+  { quote: '公司政策是用来处理例外情况的，好的文化是日常行为规范。', author: '里德·哈斯廷斯', book: '不拘一格' },
+  { quote: '最好的产品路线图由客户的问题驱动，而不是功能列表驱动。', author: '马蒂·卡根', book: '启示录' },
+  { quote: '真正的创新来自于深刻理解用户的潜在需求，而不是表面需求。', author: '克莱顿·克里斯坦森', book: '' },
+  { quote: '敏捷不是一套方法，而是一种思维方式。', author: '肯·施瓦伯', book: '' },
+  { quote: '最好的团队是那些能够快速学习和快速调整的团队。', author: '杰夫·萨瑟兰', book: 'SCRUM' },
+  { quote: '战略的本质是放弃，放弃那些虽然好但不是最重要的机会。', author: '迈克尔·波特', book: '' },
+  { quote: '做正确的事，然后把这件事做正确。', author: '查尔斯·德·高乐', book: '' },
+  { quote: '最好的管理方式是建立让人才自发涌现的机制。', author: '加里·哈默尔', book: '' },
+  { quote: '越是不确定的时代，越需要清晰的价值观。', author: '帕特里克·兰西奥尼', book: '' },
+  { quote: '精益创业的核心是快速验证假设，减少浪费。', author: '埃里克·莱斯', book: '精益创业' },
+  { quote: '最小可行产品是测试假设的工具，而不是偷懒的借口。', author: '埃里克·莱斯', book: '精益创业' },
+  { quote: '增长的最大敌人是成功带来的自满。', author: '安迪·格鲁夫', book: '只有偏执狂才能生存' },
+  { quote: '只有偏执狂才能生存，在商业中保持危机感。', author: '安迪·格鲁夫', book: '只有偏执狂才能生存' },
+  { quote: '管理不是控制，而是释放人的潜能。', author: '道格拉斯·麦格雷戈', book: '企业的人性面' },
+  { quote: '组织文化的改变从行为改变开始，而不是从价值观宣导开始。', author: '埃德加·沙因', book: '组织文化与领导力' },
+  { quote: '要理解一个组织，先理解它的潜在假设。', author: '埃德加·沙因', book: '组织文化与领导力' },
+  { quote: '最好的决策框架是二阶思维：想清楚行动的后果的后果。', author: '查理·芒格', book: '' },
+  { quote: '避免愚蠢比追求聪明更重要。', author: '查理·芒格', book: '' },
+  { quote: '好的商业判断来自于多元化的心智模型。', author: '查理·芒格', book: '穷查理宝典' },
+  { quote: '反转，始终反转。把问题倒过来想。', author: '查理·芒格', book: '' },
+  { quote: '耐心是最重要的竞争优势之一。', author: '沃伦·巴菲特', book: '' },
+  { quote: '最好的商业护城河是持续的品牌信任。', author: '沃伦·巴菲特', book: '' },
+  { quote: '在别人贪婪时恐惧，在别人恐惧时贪婪。', author: '沃伦·巴菲特', book: '' },
+  { quote: '商业战略的核心是选择一个独特的价值主张。', author: '迈克尔·波特', book: '竞争战略' },
+  { quote: '五力模型告诉我们，竞争不只来自竞争对手。', author: '迈克尔·波特', book: '竞争战略' },
+  { quote: '蓝海战略是开创无竞争的市场空间。', author: '金·伟灿', book: '蓝海战略' },
+  { quote: '价值创新是蓝海战略的基石：同时降低成本和提升价值。', author: '金·伟灿', book: '蓝海战略' },
+  { quote: '从众是平庸的开始，差异化是卓越的起点。', author: '塞斯·戈丁', book: '紫牛' },
+  { quote: '最好的营销是让产品自己会说话。', author: '史蒂夫·乔布斯', book: '' },
+  { quote: '设计不只是外表，它是产品如何工作的体现。', author: '史蒂夫·乔布斯', book: '' },
+  { quote: '最重要的不是技术，而是技术服务于什么目的。', author: '史蒂夫·乔布斯', book: '' },
+  { quote: '好奇心是所有创新的起点。', author: '沃尔特·迪士尼', book: '' },
+  { quote: '做有意义的事，比做有钱途的事更持久。', author: '霍华德·舒尔茨', book: '' },
+  { quote: '企业家精神是在机会与资源之间建立桥梁的能力。', author: '霍华德·斯蒂文森', book: '' },
+  { quote: '最好的企业是那些让员工感到骄傲的企业。', author: '罗伯特·莱文林', book: '' },
+  { quote: '解决问题最好的时机是问题还未成为问题的时候。', author: '彼得·德鲁克', book: '' },
+  { quote: '最好的组织设计是那些随着战略变化而进化的设计。', author: '钱德勒·阿尔弗雷德', book: '' },
+  { quote: '结构跟随战略。', author: '钱德勒·阿尔弗雷德', book: '' },
+  { quote: '最好的管理工具是清晰的目标加上充分的授权。', author: '安迪·格鲁夫', book: '格鲁夫给经理人的第一课' },
+  { quote: '高产出管理的核心是杠杆率：你的行动如何影响组织产出。', author: '安迪·格鲁夫', book: '格鲁夫给经理人的第一课' },
+  { quote: '管理者的产出等于其直接管辖的组织产出加上间接影响的组织产出。', author: '安迪·格鲁夫', book: '格鲁夫给经理人的第一课' },
+  { quote: '创业公司的三个阶段：寻找产品市场匹配，规模化，优化。', author: '马克·安德森', book: '' },
+  { quote: '软件正在吞噬世界，每个行业都在被软件重新定义。', author: '马克·安德森', book: '' },
+  { quote: '最危险的假设是你的第一个假设。', author: '斯蒂夫·布兰克', book: '' },
+  { quote: '没有客户，就没有商业，这是所有商业模式的核心。', author: '亚历山大·奥斯特瓦德', book: '商业模式新生代' },
+  { quote: '商业模式画布是让抽象战略变得具体可操作的工具。', author: '亚历山大·奥斯特瓦德', book: '商业模式新生代' },
+  { quote: '平台商业模式的核心是让供需双方在你的平台上创造价值。', author: '桑吉特·保罗·乔杜利', book: '平台革命' },
+  { quote: '网络效应是最强的竞争护城河。', author: '杰弗里·帕克', book: '平台革命' },
+  { quote: '数据网络效应是AI时代最重要的竞争优势。', author: '拉杰夫·戈尔', book: '' },
+  { quote: '最好的产品策略是找到产品市场匹配。', author: '马克·安德森', book: '' },
+  { quote: '先做对，再做好，最后做快。', author: '肯特·贝克', book: '' },
+  { quote: '技术债务是最昂贵的债务，因为它有复利。', author: '沃德·坎宁安', book: '' },
+  { quote: '最好的代码是不需要写的代码。', author: '比尔·盖茨', book: '' },
+  { quote: '把简单的事情做复杂容易，把复杂的事情做简单难。', author: '比尔·盖茨', book: '' },
+  { quote: '最好的管理者知道什么时候该放手，什么时候该介入。', author: '安迪·格鲁夫', book: '' },
+  { quote: '成就感是最好的激励，而成就感来自于进步。', author: '特蕾莎·阿马比尔', book: '进步原理' },
+  { quote: '每天的微小进步是长期成功的基础。', author: '詹姆斯·克利尔', book: '原子习惯' },
+  { quote: '系统比目标更重要，好的系统让你持续进步。', author: '詹姆斯·克利尔', book: '原子习惯' },
+  { quote: '身份认同是持久改变的基础：成为你想成为的人。', author: '詹姆斯·克利尔', book: '原子习惯' },
+  { quote: '最好的管理决策经得起时间的检验。', author: '沃伦·巴菲特', book: '' },
+  { quote: '卓越领导者的标志是培养出更多的领导者，而不是追随者。', author: '拉尔夫·纳德', book: '' },
+  { quote: '最好的时间是现在，最好的地方是这里，最好的人是你自己。', author: '禅宗格言', book: '' },
+  { quote: '成功的关键不是避免失败，而是从失败中快速恢复。', author: '里德·哈斯廷斯', book: '不拘一格' },
+  { quote: '每一个伟大的企业都源于一个简单而深刻的洞见。', author: '彼得·蒂尔', book: '从0到1' },
+  { quote: '垄断是每一个成功企业的目标，竞争是失败者的游戏。', author: '彼得·蒂尔', book: '从0到1' },
+  { quote: '从0到1是创造新事物，从1到N是复制已有的事物。', author: '彼得·蒂尔', book: '从0到1' },
+  { quote: '最重要的问题是：你同意哪些重要的事实，但几乎没有人同意你？', author: '彼得·蒂尔', book: '从0到1' },
+];
+
+function fetchQuote(force = false) {
+  const btn    = document.getElementById('quote-refresh-btn');
+  const textEl = document.getElementById('quote-text');
+  const srcEl  = document.getElementById('quote-source');
+
+  btn.classList.add('spinning');
+
+  let idx;
+  if (force) {
+    const seed = parseInt(new Date().toISOString().slice(0,10).replace(/-/g,''));
+    const todayIdx = seed % QUOTES.length;
+    do { idx = Math.floor(Math.random() * QUOTES.length); } while (idx === todayIdx);
+  } else {
+    const seed = parseInt(new Date().toISOString().slice(0,10).replace(/-/g,''));
+    idx = seed % QUOTES.length;
+  }
+
+  const q = QUOTES[idx];
+  setTimeout(() => {
+    textEl.textContent = `"${q.quote}"`;
+    srcEl.textContent  = q.book ? `— ${q.author}《${q.book}》` : `— ${q.author}`;
+    textEl.classList.remove('loading');
+    btn.classList.remove('spinning');
+  }, 200);
+}
+
+fetchQuote();
+
+
+// ── TASK EDIT MODAL ──
+let _modalCatId = null, _modalTaskId = null;
+
+function openEditModal(catId, taskId) {
+  const cat = CATS.find(c => c.id === catId);
+  const t   = tasks[catId].find(x => x.id === taskId);
+  if (!cat || !t) return;
+
+  _modalCatId  = catId;
+  _modalTaskId = taskId;
+
+  document.getElementById('modal-cat-dot').style.background = cat.color;
+  document.getElementById('modal-cat-name').textContent = `${cat.icon} ${cat.name}`;
+  document.getElementById('modal-title').value  = t.text;
+  document.getElementById('modal-note').value   = t.note || '';
+  document.getElementById('modal-date').value   = t.date || '';
+  document.getElementById('modal-level').value  = t.level || 'gen';
+
+  document.getElementById('modal-overlay').style.display = 'flex';
+  setTimeout(() => document.getElementById('modal-title').focus(), 50);
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').style.display = 'none';
+  _modalCatId = _modalTaskId = null;
+}
+
+function saveModal() {
+  if (!_modalCatId || !_modalTaskId) return;
+  const t = tasks[_modalCatId].find(x => x.id === _modalTaskId);
+  if (!t) return;
+
+  const newText = document.getElementById('modal-title').value.trim();
+  const newDate = document.getElementById('modal-date').value;
+  const newNote = document.getElementById('modal-note').value.trim();
+  const newLevel = document.getElementById('modal-level').value;
+
+  // Auto-detect date from title if date field empty
+  if (!newDate && newText) {
+    const detected = parseDateFromText(newText);
+    if (detected) t.date = detected;
+  } else {
+    t.date = newDate;
+  }
+
+  t.text  = newText || t.text;
+  t.note  = newNote;
+  t.level = newLevel;
+
+  saveTasks();
+  closeModal();
+  renderBoard();
+  renderAgenda();
+}
+
+// Close modal on Escape key
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('modal-overlay').style.display !== 'none') {
+    closeModal();
+  }
+});
+
+
+// ── MONTH VIEW ──
+let mvYear = today.getFullYear(), mvMonth = today.getMonth();
+
+function openMonthView() {
+  mvYear = calYear; mvMonth = calMonth;
+  const overlay = document.getElementById('mv-overlay');
+  overlay.style.display = 'flex';
+  renderMonthView();
+}
+
+function closeMonthView() {
+  document.getElementById('mv-overlay').style.display = 'none';
+}
+
+function mvChangeMonth(dir) {
+  mvMonth += dir;
+  if (mvMonth > 11) { mvMonth = 0; mvYear++; }
+  if (mvMonth < 0)  { mvMonth = 11; mvYear--; }
+  renderMonthView();
+}
+
+function mvGoToday() {
+  mvYear = today.getFullYear();
+  mvMonth = today.getMonth();
+  renderMonthView();
+}
+
+function renderMonthView() {
+  const months = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+  document.getElementById('mv-title').textContent = `${mvYear} · ${months[mvMonth]}`;
+
+  const grid = document.getElementById('mv-grid');
+  grid.innerHTML = '';
+
+  const firstDay = new Date(mvYear, mvMonth, 1).getDay();
+  const daysInMonth = new Date(mvYear, mvMonth + 1, 0).getDate();
+  const daysInPrev = new Date(mvYear, mvMonth, 0).getDate();
+  const todayKey = dateKey(today);
+
+  // How many rows we need
+  const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+
+  // Collect all tasks by date
+  const tasksByDate = {};
+  CATS.forEach(cat => {
+    (tasks[cat.id] || []).forEach(t => {
+      if (t.date && !t.done) {
+        if (!tasksByDate[t.date]) tasksByDate[t.date] = [];
+        tasksByDate[t.date].push({ text: t.text, color: cat.color, light: cat.light });
+      }
+    });
+  });
+
+  // Build color map for resolved CSS vars
+  const colorMap = {
+    'var(--c1)': '#4c7c5e', 'var(--c1l)': '#e8f2ec',
+    'var(--c2)': '#4a7aae', 'var(--c2l)': '#e8f0f8',
+    'var(--c3)': '#b06a40', 'var(--c3l)': '#f8efe8',
+    'var(--c4)': '#7a5aae', 'var(--c4l)': '#f0ece8',
+    'var(--c5)': '#4a9aae', 'var(--c5l)': '#e8f4f8',
+    'var(--c6)': '#7a9e4a', 'var(--c6l)': '#f0f5e8',
+  };
+
+  for (let i = 0; i < totalCells; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'mv-cell';
+
+    let dayNum, dk, isCurrentMonth = true;
+    if (i < firstDay) {
+      dayNum = daysInPrev - firstDay + i + 1;
+      const m = mvMonth === 0 ? 12 : mvMonth;
+      const y = mvMonth === 0 ? mvYear - 1 : mvYear;
+      dk = `${y}-${String(m).padStart(2,'0')}-${String(dayNum).padStart(2,'0')}`;
+      isCurrentMonth = false;
+    } else if (i >= firstDay + daysInMonth) {
+      dayNum = i - firstDay - daysInMonth + 1;
+      const m = mvMonth === 11 ? 1 : mvMonth + 2;
+      const y = mvMonth === 11 ? mvYear + 1 : mvYear;
+      dk = `${y}-${String(m).padStart(2,'0')}-${String(dayNum).padStart(2,'0')}`;
+      isCurrentMonth = false;
+    } else {
+      dayNum = i - firstDay + 1;
+      dk = `${mvYear}-${String(mvMonth+1).padStart(2,'0')}-${String(dayNum).padStart(2,'0')}`;
+    }
+
+    if (!isCurrentMonth) cell.classList.add('other-month');
+    if (dk === todayKey) cell.classList.add('is-today');
+    if (dk === selDate) cell.classList.add('is-selected');
+
+    cell.onclick = () => {
+      selDate = dk;
+      calYear = parseInt(dk.split('-')[0]);
+      calMonth = parseInt(dk.split('-')[1]) - 1;
+      closeMonthView();
+      renderCal();
+    };
+
+    // Day number
+    const dayEl = document.createElement('div');
+    dayEl.className = 'mv-day-num';
+    dayEl.textContent = dayNum;
+    cell.appendChild(dayEl);
+
+    // Tasks for this day
+    const dayTasks = tasksByDate[dk] || [];
+    const dayEvents = events[dk] || [];
+    const allItems = [
+      ...dayEvents.map(e => ({ text: e.text, color: '#4a7aae', light: '#e8f0f8' })),
+      ...dayTasks
+    ];
+
+    const maxShow = 3;
+    allItems.slice(0, maxShow).forEach(item => {
+      const el = document.createElement('div');
+      el.className = 'mv-item';
+      const c = colorMap[item.color] || item.color;
+      const l = colorMap[item.light] || item.light;
+      el.style.background = l;
+      el.style.color = c;
+      el.textContent = item.text;
+      cell.appendChild(el);
+    });
+
+    if (allItems.length > maxShow) {
+      const more = document.createElement('div');
+      more.className = 'mv-more';
+      more.textContent = `+${allItems.length - maxShow} 项`;
+      cell.appendChild(more);
+    }
+
+    grid.appendChild(cell);
+  }
+}
+
+// Keyboard shortcut: Escape to close month view
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    const mv = document.getElementById('mv-overlay');
+    if (mv && mv.style.display === 'flex') closeMonthView();
+  }
+});
+
+
+// ── SEARCH ──
+let searchOpen = false;
+
+function toggleSearch() {
+  searchOpen = !searchOpen;
+  const box = document.getElementById('search-box');
+  const btn = document.getElementById('search-toggle');
+  if (searchOpen) {
+    box.style.display = 'block';
+    btn.classList.add('active');
+    setTimeout(() => document.getElementById('search-input').focus(), 50);
+    renderSearch();
+  } else {
+    box.style.display = 'none';
+    btn.classList.remove('active');
+    document.getElementById('search-input').value = '';
+    document.getElementById('search-clear').style.display = 'none';
+  }
+}
+
+function clearSearch() {
+  document.getElementById('search-input').value = '';
+  document.getElementById('search-clear').style.display = 'none';
+  document.getElementById('search-input').focus();
+  renderSearch();
+}
+
+function highlight(text, query) {
+  if (!query) return escSearch(text);
+  const re = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi');
+  return escSearch(text).replace(re, '<mark>$1</mark>');
+}
+
+function escSearch(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function renderSearch() {
+  const q = document.getElementById('search-input').value.trim();
+  const clearBtn = document.getElementById('search-clear');
+  clearBtn.style.display = q ? 'block' : 'none';
+
+  const results = document.getElementById('search-results');
+
+  if (!q) {
+    results.innerHTML = '<div class="search-empty">输入关键词搜索任务</div>';
+    return;
+  }
+
+  const qLower = q.toLowerCase();
+  const matches = [];
+
+  CATS.forEach(cat => {
+    (tasks[cat.id] || []).forEach(t => {
+      if (t.text.toLowerCase().includes(qLower) || (t.note && t.note.toLowerCase().includes(qLower))) {
+        matches.push({ cat, t });
+      }
+    });
+  });
+
+  if (matches.length === 0) {
+    results.innerHTML = '<div class="search-empty">没有找到相关任务</div>';
+    return;
+  }
+
+  const colorMap = {
+    'var(--c1)':'#4c7c5e','var(--c2)':'#4a7aae','var(--c3)':'#b06a40',
+    'var(--c4)':'#7a5aae','var(--c5)':'#4a9aae','var(--c6)':'#7a9e4a',
+  };
+
+  results.innerHTML = matches.map(({ cat, t }) => {
+    const color = colorMap[cat.color] || cat.color;
+    const meta = [cat.name, t.date ? t.date.replace(/^\d{4}-/, '').replace('-', '/') : '', t.level === 'imp' ? '重要' : ''].filter(Boolean).join(' · ');
+    return `<div class="search-result-item${t.done ? ' search-result-done' : ''}" onclick="jumpToTask(${cat.id},${t.id})">
+      <div class="search-result-dot" style="background:${color}"></div>
+      <div class="search-result-body">
+        <div class="search-result-text">${highlight(t.text, q)}</div>
+        <div class="search-result-meta">${escSearch(meta)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function jumpToTask(catId, taskId) {
+  // Close search, scroll to card on board
+  toggleSearch();
+  setTimeout(() => {
+    const card = document.querySelector(`[data-task-id="${taskId}"]`);
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.style.transition = 'box-shadow 0.3s';
+      card.style.boxShadow = '0 0 0 3px var(--accent)';
+      setTimeout(() => card.style.boxShadow = '', 1800);
+    }
+  }, 100);
+}
+
+
+// ── ADD / EDIT CATEGORY ──
+const CAT_ICONS = ['📋','✉️','💬','🔍','📚','🏃','🎯','💡','📊','📌','🗂','🔔','💼','🤝','🖥','📣','🧩','⚡','🏆','🌱','📝','🔗','💰','🎨','🧠','📅','🔧','🛡','🚀','⭐'];
+const CAT_COLORS = [
+  { main:'#4c7c5e', light:'#e8f2ec', mid:'rgba(76,124,94,0.15)' },
+  { main:'#4a7aae', light:'#e8f0f8', mid:'rgba(74,122,174,0.15)' },
+  { main:'#b06a40', light:'#f8efe8', mid:'rgba(176,106,64,0.15)' },
+  { main:'#7a5aae', light:'#f0ece8', mid:'rgba(122,90,174,0.15)' },
+  { main:'#4a9aae', light:'#e8f4f8', mid:'rgba(74,154,174,0.15)' },
+  { main:'#7a9e4a', light:'#f0f5e8', mid:'rgba(122,158,74,0.15)' },
+  { main:'#ae4a6a', light:'#f8e8ee', mid:'rgba(174,74,106,0.15)' },
+  { main:'#a07840', light:'#f5efe0', mid:'rgba(160,120,64,0.15)' },
+  { main:'#4aae8a', light:'#e8f8f2', mid:'rgba(74,174,138,0.15)' },
+  { main:'#6a6aae', light:'#eeeef8', mid:'rgba(106,106,174,0.15)' },
+  { main:'#ae7a4a', light:'#f8f0e8', mid:'rgba(174,122,74,0.15)' },
+  { main:'#4a6aae', light:'#e8eef8', mid:'rgba(74,106,174,0.15)' },
+];
+
+let selIcon = '📁', selColorIdx = 0, editingCatId = null;
+
+function openAddCatModal(catId = null) {
+  editingCatId = catId;
+  selIcon = catId ? CATS.find(c=>c.id===catId)?.icon || '📁' : '📁';
+  selColorIdx = 0;
+
+  document.getElementById('addcat-modal-title').textContent = catId ? '✏️ 编辑类别' : '＋ 新建类别';
+  document.getElementById('addcat-name').value = catId ? CATS.find(c=>c.id===catId)?.name || '' : '';
+  document.getElementById('addcat-del-btn').style.display = catId ? 'block' : 'none';
+
+  // If editing, find matching color
+  if (catId) {
+    const cat = CATS.find(c=>c.id===catId);
+    if (cat) {
+      const ci = CAT_COLORS.findIndex(c => c.main === cat.color || `var(--c${catId})` === cat.color);
+      selColorIdx = ci >= 0 ? ci : 0;
+      // Try to match by actual color value
+      const actualColor = getComputedStyle(document.documentElement).getPropertyValue(`--c${catId}`).trim() || cat.color;
+      const ci2 = CAT_COLORS.findIndex(c => c.main === actualColor || c.main === cat.color);
+      if (ci2 >= 0) selColorIdx = ci2;
+    }
+  }
+
+  // Render icon grid
+  const iconGrid = document.getElementById('addcat-icon-grid');
+  iconGrid.innerHTML = CAT_ICONS.map(ic =>
+    `<button class="addcat-icon-btn${ic===selIcon?' selected':''}" onclick="selectIcon('${ic}')">${ic}</button>`
+  ).join('');
+
+  // Render color grid
+  const colorGrid = document.getElementById('addcat-color-grid');
+  colorGrid.innerHTML = CAT_COLORS.map((c,i) =>
+    `<div class="addcat-color-btn${i===selColorIdx?' selected':''}" style="background:${c.main}" onclick="selectColor(${i})"></div>`
+  ).join('');
+
+  updateAddCatPreview();
+  document.getElementById('addcat-overlay').style.display = 'flex';
+  document.getElementById('addcat-name').oninput = updateAddCatPreview;
+  setTimeout(() => document.getElementById('addcat-name').focus(), 50);
+}
+
+function closeAddCatModal() {
+  document.getElementById('addcat-overlay').style.display = 'none';
+  editingCatId = null;
+}
+
+function selectIcon(ic) {
+  selIcon = ic;
+  document.querySelectorAll('.addcat-icon-btn').forEach(b => b.classList.toggle('selected', b.textContent===ic));
+  updateAddCatPreview();
+}
+
+function selectColor(idx) {
+  selColorIdx = idx;
+  document.querySelectorAll('.addcat-color-btn').forEach((b,i) => b.classList.toggle('selected', i===idx));
+  updateAddCatPreview();
+}
+
+function updateAddCatPreview() {
+  const name = document.getElementById('addcat-name').value || '新类别';
+  const color = CAT_COLORS[selColorIdx];
+  document.getElementById('addcat-prev-icon').textContent = selIcon;
+  document.getElementById('addcat-prev-name').textContent = name;
+  document.getElementById('addcat-prev-name').style.color = color.main;
+}
+
+// addcat-name listener attached on modal open to avoid null error
+
+function saveNewCat() {
+  const name = document.getElementById('addcat-name').value.trim();
+  if (!name) { document.getElementById('addcat-name').focus(); return; }
+  const color = CAT_COLORS[selColorIdx];
+
+  if (editingCatId) {
+    // Edit existing
+    const cat = CATS.find(c => c.id === editingCatId);
+    if (cat) {
+      cat.name = name;
+      cat.icon = selIcon;
+      cat.color = color.main;
+      cat.light = color.light;
+      cat.mid   = color.mid;
+    }
+  } else {
+    // Create new
+    const newId = Date.now();
+    CATS.push({
+      id: newId,
+      name,
+      icon: selIcon,
+      color: color.main,
+      light: color.light,
+      mid:   color.mid,
+    });
+    tasks[newId] = [];
+    saveTasks();
+  }
+
+  saveCats();
+  syncCatSelect();
+  closeAddCatModal();
+  renderBoard();
+  renderAgenda();
+}
+
+function deleteCat() {
+  if (!editingCatId) return;
+  const cat = CATS.find(c => c.id === editingCatId);
+  const taskCount = (tasks[editingCatId] || []).length;
+  const msg = taskCount > 0
+    ? `确定删除「${cat.name}」？该类别下有 ${taskCount} 条任务将一并删除。`
+    : `确定删除「${cat.name}」？`;
+  if (!confirm(msg)) return;
+
+  const idx = CATS.findIndex(c => c.id === editingCatId);
+  if (idx !== -1) CATS.splice(idx, 1);
+  delete tasks[editingCatId];
+
+  saveCats();
+  saveTasks();
+  syncCatSelect();
+  closeAddCatModal();
+  renderBoard();
+  renderAgenda();
+}
+
+// Also make startEditCat open the modal for full edit
+// Override: double-clicking col title header opens addcat modal for that cat
+
+
+// ── COLUMN DRAG & DROP ──
+let dragSrcId = null;
+
+function setupColDrag(col) {
+  col.addEventListener('dragstart', e => {
+    dragSrcId = parseInt(col.dataset.catId);
+    col.classList.add('dragging');
+    document.getElementById('kanban').classList.add('drag-active');
+    e.dataTransfer.effectAllowed = 'move';
+  });
+
+  col.addEventListener('dragend', () => {
+    col.classList.remove('dragging');
+    document.getElementById('kanban').classList.remove('drag-active');
+    document.querySelectorAll('.col').forEach(c => c.classList.remove('drag-over'));
+  });
+
+  col.addEventListener('dragover', e => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    document.querySelectorAll('.col').forEach(c => c.classList.remove('drag-over'));
+    const targetId = parseInt(col.dataset.catId);
+    if (targetId !== dragSrcId) col.classList.add('drag-over');
+  });
+
+  col.addEventListener('dragleave', () => {
+    col.classList.remove('drag-over');
+  });
+
+  col.addEventListener('drop', e => {
+    e.preventDefault();
+    col.classList.remove('drag-over');
+    const targetId = parseInt(col.dataset.catId);
+    if (!dragSrcId || dragSrcId === targetId) return;
+
+    const srcIdx = CATS.findIndex(c => c.id === dragSrcId);
+    const tgtIdx = CATS.findIndex(c => c.id === targetId);
+    if (srcIdx === -1 || tgtIdx === -1) return;
+
+    // Reorder CATS array
+    const [moved] = CATS.splice(srcIdx, 1);
+    CATS.splice(tgtIdx, 0, moved);
+
+    saveCats();
+    syncCatSelect();
+    renderBoard();
+  });
+}
+
+
+// ── INLINE ADD TASK ──
+let activeInlineAdd = null;
+
+function closeInlineAdd() {
+  if (activeInlineAdd) {
+    activeInlineAdd.remove();
+    activeInlineAdd = null;
+  }
+}
+
+function showInlineAdd(catId, triggerBtn, col) {
+  // Close any existing inline add
+  closeInlineAdd();
+
+  const form = document.createElement('div');
+  form.className = 'col-inline-add';
+  activeInlineAdd = form;
+
+  form.innerHTML = `
+    <input class="col-inline-input" placeholder="输入任务名称… (Enter 确认)" maxlength="80" />
+    <div class="col-inline-row">
+      <select class="col-inline-select">
+        <option value="imp">重要</option>
+        <option value="gen">一般</option>
+      </select>
+      <input class="col-inline-date" type="date" />
+    </div>
+    <div class="col-inline-actions">
+      <button class="col-inline-cancel">取消</button>
+      <button class="col-inline-confirm">确认添加</button>
+    </div>
+  `;
+
+  // Insert before the add button
+  col.insertBefore(form, triggerBtn);
+
+  const inp    = form.querySelector('.col-inline-input');
+  const lvSel  = form.querySelector('.col-inline-select');
+  const dateSel= form.querySelector('.col-inline-date');
+  const confirmBtn = form.querySelector('.col-inline-confirm');
+  const cancelBtn  = form.querySelector('.col-inline-cancel');
+
+  inp.focus();
+
+  function commit() {
+    const txt = inp.value.trim();
+    if (!txt) { inp.focus(); return; }
+    const lv  = lvSel.value;
+    const detected = parseDateFromText(txt);
+    const dt  = detected || dateSel.value || '';
+    tasks[catId].unshift({ id: Date.now(), text: txt, level: lv, done: false, date: dt });
+    saveTasks();
+    closeInlineAdd();
+    renderBoard();
+    renderAgenda();
+  }
+
+  confirmBtn.onclick = commit;
+  cancelBtn.onclick  = closeInlineAdd;
+
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter')  { e.preventDefault(); commit(); }
+    if (e.key === 'Escape') { closeInlineAdd(); }
+  });
+
+  // Close if clicking outside
+  setTimeout(() => {
+    document.addEventListener('click', function outsideClick(e) {
+      if (!form.contains(e.target) && e.target !== triggerBtn) {
+        closeInlineAdd();
+        document.removeEventListener('click', outsideClick);
+      }
+    });
+  }, 100);
+}
+
+
+// ── EXPORT / IMPORT ──
+function exportData() {
+  const data = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    cats: CATS.map(c => ({ id:c.id, name:c.name, icon:c.icon, color:c.color, light:c.light, mid:c.mid })),
+    tasks: tasks,
+    events: events,
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  const date = new Date().toISOString().slice(0,10);
+  a.href     = url;
+  a.download = `工作待办备份_${date}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!data.version || !data.tasks) {
+        alert('文件格式不正确，请选择正确的备份文件。');
+        return;
+      }
+      if (!confirm(`确定要导入备份吗？
+导出时间：${data.exportedAt ? new Date(data.exportedAt).toLocaleString('zh-CN') : '未知'}
+
+⚠️ 当前数据将被覆盖！`)) return;
+
+      // Restore cats
+      if (data.cats) {
+        CATS.length = 0;
+        data.cats.forEach(c => CATS.push(c));
+        saveCats();
+      }
+
+      // Restore tasks
+      Object.assign(tasks, data.tasks);
+      saveTasks();
+
+      // Restore events
+      if (data.events) {
+        Object.assign(events, data.events);
+        saveEvents();
+      }
+
+      syncCatSelect();
+      renderBoard();
+      renderCal();
+      alert('✅ 导入成功！数据已恢复。');
+    } catch(err) {
+      alert('导入失败，文件可能已损坏。');
+    }
+    // Reset file input
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+</script>
+
+<!-- TASK EDIT MODAL -->
+<div class="modal-overlay" id="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-cat-dot" id="modal-cat-dot"></div>
+      <div class="modal-cat-name" id="modal-cat-name"></div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-field">
+        <div class="modal-label">任务名称</div>
+        <input class="modal-input" id="modal-title" type="text" placeholder="任务名称" />
+      </div>
+      <div class="modal-field">
+        <div class="modal-label">备注详情</div>
+        <textarea class="modal-textarea" id="modal-note" placeholder="补充任务细节、备注说明…"></textarea>
+      </div>
+      <div class="modal-row">
+        <div class="modal-field">
+          <div class="modal-label">截止日期</div>
+          <input class="modal-input" id="modal-date" type="date" />
+        </div>
+        <div class="modal-field">
+          <div class="modal-label">优先级</div>
+          <select class="modal-select" id="modal-level">
+            <option value="imp">重要</option>
+            <option value="gen">一般</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-btn modal-btn-cancel" onclick="closeModal()">取消</button>
+      <button class="modal-btn modal-btn-save" onclick="saveModal()">保存</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MONTH VIEW MODAL -->
+<div id="mv-overlay" style="display:none;position:fixed;inset:0;z-index:1000;background:var(--bg);display:none;flex-direction:column;">
+  <div class="mv-header">
+    <div class="mv-header-left">
+      <div class="mv-title" id="mv-title"></div>
+      <div class="mv-nav-group">
+        <button class="mv-nav" onclick="mvChangeMonth(-1)">‹</button>
+        <button class="mv-nav" onclick="mvGoToday()">今天</button>
+        <button class="mv-nav" onclick="mvChangeMonth(1)">›</button>
+      </div>
+    </div>
+    <button class="mv-close" onclick="closeMonthView()">✕ 关闭月视图</button>
+  </div>
+  <div class="mv-weekdays">
+    <div>周日</div><div>周一</div><div>周二</div><div>周三</div><div>周四</div><div>周五</div><div>周六</div>
+  </div>
+  <div class="mv-grid" id="mv-grid"></div>
+</div>
+
+
+<!-- ADD CATEGORY MODAL -->
+<div class="modal-overlay" id="addcat-overlay" style="display:none" onclick="if(event.target===this)closeAddCatModal()">
+  <div class="addcat-modal">
+    <div class="addcat-header">
+      <div class="addcat-header-title" id="addcat-modal-title">＋ 新建类别</div>
+      <button class="modal-close" onclick="closeAddCatModal()">✕</button>
+    </div>
+    <div class="addcat-body">
+      <div>
+        <div class="addcat-label">类别名称</div>
+        <input class="addcat-input" id="addcat-name" type="text" placeholder="输入类别名称…" maxlength="12" />
+      </div>
+      <div>
+        <div class="addcat-label">选择图标</div>
+        <div class="addcat-icon-grid" id="addcat-icon-grid"></div>
+      </div>
+      <div>
+        <div class="addcat-label">选择颜色</div>
+        <div class="addcat-color-grid" id="addcat-color-grid"></div>
+      </div>
+      <div>
+        <div class="addcat-label">预览</div>
+        <div class="addcat-preview" id="addcat-preview">
+          <span id="addcat-prev-icon">📁</span>
+          <span id="addcat-prev-name" style="color:#4c7c5e">新类别</span>
+        </div>
+      </div>
+    </div>
+    <div class="addcat-footer">
+      <button class="addcat-del-btn" id="addcat-del-btn" onclick="deleteCat()" style="display:none">删除此类别</button>
+      <div style="display:flex;gap:8px;margin-left:auto">
+        <button class="modal-btn modal-btn-cancel" onclick="closeAddCatModal()">取消</button>
+        <button class="modal-btn modal-btn-save" onclick="saveNewCat()">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
